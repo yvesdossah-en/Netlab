@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NetLab — Laboratoire réseau</title>
+<meta name="claude:search" content="NetLab est un laboratoire réseau virtuel qui tourne dans le navigateur : on place routeurs, switchs, PC et serveurs, on tire des câbles et on configure en ligne de commande type Cisco (VLAN, routage, DHCP). Simulateur de réseau pédagogique dans l'esprit de Packet Tracer, pour réviser l'administration systèmes et réseaux (TSSR).">
+<meta name="theme-color" content="#edf0f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NetLab">
+<link rel="icon" type="image/svg+xml" href="icons/netlab.svg">
+<link rel="icon" type="image/x-icon" href="icons/netlab.ico">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/iphone.css">
+<link rel="stylesheet" href="css/realism.css">
+<link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="css/network-plus.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/firewall.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== BARRE DE MENUS ===================== -->
+  <header id="menubar">
+    <div class="nl-brand">
+      <svg class="nl-logo" viewBox="0 0 40 36" width="26" height="26" aria-hidden="true"><path d="M4 30L15 6l12 15M13 16l12 14L36 6" fill="none" stroke="#008c82" stroke-width="6"/><path fill="#008c82" d="M1 27h7v7H1z"/><path fill="#e99c70" d="M32 2h7v7h-7z"/></svg>
+      <span class="nl-name">NetLab</span>
+    </div>
+    <nav class="nl-menus">
+      <button class="nlm" data-ddm="fichier">Fichier</button>
+      <button class="nlm" data-ddm="edition">Édition</button>
+      <button class="nlm" data-ddm="affichage">Affichage</button>
+      <button class="nlm" data-ddm="outils">Outils</button>
+      <button class="nlm" data-act="help">Aide</button>
+    </nav>
+    <div class="nl-spacer"></div>
+    <div class="nl-win"><button id="installNetLab" hidden>Installer NetLab</button><button id="fullscreenNetLab" title="Plein écran" aria-label="Plein écran">⛶</button></div>
+    <div class="nl-dd" id="dd-fichier" hidden>
+      <button data-act="new">Nouveau</button>
+      <button data-act="open">Ouvrir…</button>
+      <button data-act="save">Enregistrer</button>
+      <button data-act="works">Mes travaux…</button><button data-act="export">Exporter un fichier .netlab…</button>
+      <div class="nl-dd-sep"></div>
+      <button data-act="admin">Administration…</button>
+      <div class="nl-dd-sep"></div>
+      <div class="nl-dd-lab">Labos d’exemple</div>
+      <div id="labsMenu"></div>
+    </div>
+    <div class="nl-dd" id="dd-edition" hidden>
+      <button data-act="undo">Annuler</button>
+      <button data-act="redo">Rétablir</button>
+      <div class="nl-dd-sep"></div>
+      <button data-tool="delete">Supprimer la sélection</button>
+    </div>
+    <div class="nl-dd" id="dd-affichage" hidden>
+      <button data-z="in">Zoom avant</button>
+      <button data-z="out">Zoom arrière</button>
+      <button data-z="fit">Ajuster à l’écran</button>
+      <div class="nl-dd-sep"></div>
+      <button data-view="logical">Vue logique</button>
+      <button data-view="hardware">Vue physique</button>
+      <div class="nl-dd-sep"></div>
+      <label class="nl-dd-chk"><input type="checkbox" id="showPorts" checked> Afficher les noms des ports</label>
+    </div>
+    <div class="nl-dd" id="dd-outils" hidden><button data-act="firewallDemo">Atelier pare-feu IPv4</button><button data-act="analysis">Analyse des paquets et captures</button>
+      <button data-tool="select">Sélectionner</button>
+      <button data-tool="connect">Connecter</button>
+      <button data-tool="pdu">Tester la connexion (PDU)</button>
+      <button data-tool="note">Ajouter une note</button>
+      <button data-tool="delete">Supprimer</button>
+    </div>
+  </header>
+
+  <!-- ===================== BARRE D'OUTILS ===================== -->
+  <div id="toolbar">
+    <button class="tb" data-act="new"><svg viewBox="0 0 16 16" class="tbi"><rect x="3" y="1.5" width="8" height="13" rx="1.2"/><path d="M11 1.5v3h3"/></svg>Nouveau</button>
+    <button class="tb" data-act="open"><svg viewBox="0 0 16 16" class="tbi"><path d="M1.5 4h5l1.5 1.5h6.5V13H1.5z"/></svg>Ouvrir…</button>
+    <button class="tb" data-act="save"><svg viewBox="0 0 16 16" class="tbi"><path d="M2 2h10l2 2v10H2z"/><rect x="5" y="2" width="5" height="4"/></svg>Enregistrer</button>
+    <span class="tb-sep"></span>
+    <button class="tb" data-act="undo"><svg viewBox="0 0 16 16" class="tbi"><path d="M6 4L2.5 7.5 6 11M2.5 7.5H10a4 4 0 0 1 0 8H7"/></svg>Annuler</button>
+    <button class="tb dis" data-act="redo"><svg viewBox="0 0 16 16" class="tbi"><path d="M10 4l3.5 3.5L10 11M13.5 7.5H6a4 4 0 0 0 0 8h3"/></svg>Rétablir</button>
+    <span class="tb-sep"></span>
+    <button class="tb tool on" data-tool="select"><svg viewBox="0 0 16 16" class="tbi"><path d="M3 2l5 11 1.8-4.2L14 7z"/></svg>Sélectionner</button>
+    <button class="tb tool" data-tool="connect"><svg viewBox="0 0 16 16" class="tbi"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="M5.4 5.4l5.2 5.2"/></svg>Connecter</button>
+    <button class="tb tool" data-tool="delete"><svg viewBox="0 0 16 16" class="tbi"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9.5h5.6L11.5 4"/></svg>Supprimer</button>
+    <span class="tb-sep"></span>
+    <button class="tb" data-z="out"><svg viewBox="0 0 16 16" class="tbi"><circle cx="7" cy="7" r="5"/><path d="M4.5 7h5M10.5 10.5L14 14"/></svg>Zoom −</button>
+    <button class="tb" data-z="in"><svg viewBox="0 0 16 16" class="tbi"><circle cx="7" cy="7" r="5"/><path d="M4.5 7h5M7 4.5v5M10.5 10.5L14 14"/></svg>Zoom +</button>
+    <div class="tb-zoom" id="zoomPct">100 %<span>▾</span></div>
+  </div>
+
+  <!-- ===================== ONGLETS DE DOCUMENT ===================== -->
+  <div id="tabbar"><div class="doc-tab on"><span id="labName">Nouveau laboratoire</span><button class="doc-x" data-act="new" title="Fermer">✕</button></div></div>
+
+  <!-- ===================== ZONE PRINCIPALE ===================== -->
+  <div id="main">
+    <section id="canvaswrap">
+      <div class="canvas-head">
+        <div class="viewtabs" role="group">
+          <button class="on" data-view="logical" aria-pressed="true"><svg viewBox="0 0 16 16" class="vti"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="12" r="2"/><path d="M4 4h8M5.3 5.6L7 10M10.7 5.6L9 10"/></svg>Logique</button>
+          <button data-view="hardware" aria-pressed="false"><svg viewBox="0 0 16 16" class="vti"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M5 13h6M8 11v2"/></svg>Matériel</button>
+        </div>
+      </div>
+      <main id="stage">
+        <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#dce4ec" stroke-width="0.7"/></pattern>
+          </defs>
+          <rect id="bg" x="-50000" y="-50000" width="100000" height="100000" fill="url(#grid)"/>
+          <g id="world"><g id="notes"></g><g id="links"></g><g id="nodes"></g><g id="anim"></g><line id="ghost" class="ghost" x1="0" y1="0" x2="0" y2="0" style="display:none"/></g>
+        </svg>
+        <div id="emptyState"><div class="empty-symbol">＋</div><div class="eyebrow">TON LABORATOIRE, PARTOUT.</div><h1>Nouveau laboratoire</h1><p>Ajoute un équipement depuis la palette<br>et relie tes machines.</p></div>
+        <div id="hint" role="status"></div>
+        <div id="zoomCtl"><button data-z="in">＋</button><button data-z="fit" title="Ajuster">⤢</button><button data-z="out">－</button></div>
+      </main>
+    </section>
+
+    <!-- INSPECTEUR -->
+    <aside id="inspector"><div class="insp-empty"><div class="insp-empty-ic">⚙</div>Sélectionne un équipement sur le plan pour afficher ses propriétés et sa configuration.</div></aside>
+  </div>
+
+  <!-- ===================== DOCK BAS ===================== -->
+  <div id="dock">
+    <section id="palwrap">
+      <div class="palcats">
+        <button class="palcat on" data-cat="net"><svg viewBox="0 0 16 16" class="pci"><circle cx="4" cy="4" r="1.8"/><circle cx="12" cy="4" r="1.8"/><circle cx="8" cy="12" r="1.8"/><path d="M4 4h8M8 12L4.5 5.4M8 12l3.5-6.6"/></svg>Réseau</button>
+        <button class="palcat" data-cat="end"><svg viewBox="0 0 16 16" class="pci"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M5 13h6"/></svg>Terminaux</button>
+        <button class="palcat" data-cat="conn"><svg viewBox="0 0 16 16" class="pci"><circle cx="4" cy="4" r="1.8"/><circle cx="12" cy="12" r="1.8"/><path d="M5.4 5.4l5.2 5.2"/></svg>Connexions</button>
+      </div>
+      <div class="palcards">
+        <div class="palpane on" id="palNet"></div>
+        <div class="palpane" id="palEnd"><div class="pal-grid" id="palPc"></div><div class="pal-grid" id="palSrv"></div></div>
+        <div class="palpane" id="palConn"></div>
+      </div>
+    </section>
+    <section id="simwrap">
+      <div class="simtabs">
+        <button class="on seg" data-mode="realtime">Temps réel</button>
+        <button class="seg" data-mode="sim">Simulation</button>
+      </div>
+      <div class="simbody"><div class="sim-actions">
+        <button class="sim-test" data-tool="pdu"><svg class="play" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 2l9 6-9 6z" fill="currentColor"/></svg> Tester la connexion</button><button data-act="analysis" title="Résultats détaillés et capture globale">Analyse</button><button data-act="clearBottom" title="Effacer les résultats">Effacer</button></div><label class="sim-speed">Vitesse <input type="range" id="speed" min="1" max="10" value="6" aria-label="Vitesse de simulation"></label>
+        <div class="sim-ev-h">Événements (<span id="evCount">0</span>)</div>
+        <div class="sim-ev-wrap"><table class="evtbl"><thead><tr><th>Source</th><th>Destination</th><th>Protocole</th></tr></thead><tbody id="evBody"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== BARRE D'ÉTAT ===================== -->
+  <footer id="statusbar"><span id="stLeft">Prêt</span><span class="sp"></span><span id="docMeta"></span><span id="stRight">Zoom 100 %</span></footer>
+</div>
+
+<!-- Éléments hérités (compat moteur / mobile) — masqués -->
+<div id="top" class="legacy"></div>
+<div class="menu legacy"></div>
+<aside id="palette" class="legacy"></aside>
+<button id="palToggle" class="legacy"></button>
+<section id="bottom" class="legacy">
+  <div class="btabs"><button class="btab on" data-b="pdu">PDU</button><button class="btab" data-b="events">Événements</button><button class="btab" data-b="capture">Capture</button></div>
+  <div class="bbody" id="bPdu"><table class="tbl"><thead><tr><th>État</th><th>Source</th><th>Destination</th><th>Type</th><th>Détail</th></tr></thead><tbody></tbody></table></div>
+  <div class="bbody hidden" id="bEvents"><table class="tbl"><thead><tr><th>Étape</th><th>De</th><th>Vers</th><th>Type</th><th>Information</th></tr></thead><tbody></tbody></table></div>
+  <div class="bbody hidden" id="bCapture"></div>
+</section>
+
+<div id="windows"></div>
+<div id="modal" class="hidden"><div class="mbox"><div class="mhead"><b id="mTitle"></b><button class="x" data-act="closeModal">✕</button></div><div id="mBody"></div></div></div>
+<div id="ctx" class="hidden"></div>
+<input type="file" id="fileIn" accept=".netlab,.json" class="hidden">
+<div id="palBackdrop"></div>
+
+<script src="js/engine.js"></script>
+<script src="js/ipv6.js"></script>
+<script src="js/cli.js"></script>
+<script src="js/hostos.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/switching.js"></script>
+<script src="js/wave3.js"></script>
+<script src="js/wave4.js"></script>
+<script src="js/wave5.js"></script>
+<script src="js/wave6.js"></script>
+<script src="js/wave7.js"></script>
+<script src="js/wave8.js"></script>
+<script src="js/wave9.js"></script>
+<script src="js/wave10.js"></script>
+<script src="js/wave11.js"></script>
+<script src="js/wave12.js"></script>
+<script src="js/wave13.js"></script>
+<script src="js/wave14.js"></script>
+<script src="js/wave15.js"></script>
+<script src="js/wave16.js"></script>
+<script src="js/wave17.js"></script>
+<script src="js/network-plus.js"></script>
+<script src="js/enterprise.js"></script>
+<script src="js/realism.js"></script>
+<script src="js/firewall-sim.js"></script>
+<script src="js/firewall-ui.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/labs.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/network-ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+/* IPv4 NAT and neighbor discovery models. No external network access. */
+(function(G){'use strict';const {NL}=G,P=NL.Net.prototype;
+const cfg=d=>d.nat||(d.nat={statics:[],pools:{},rules:[]});
+const configPort=(d,key)=>d.ports[key]||d.subifs?.[key];
+const flows=d=>(d._natTable=(d._natTable||[]).filter(f=>f.until>Date.now()));
+const sport=p=>p.proto==='icmp'?p.icmp?.id:p.sport;
+const dport=p=>p.proto==='icmp'?p.icmp?.id:p.dport;
+const setSrc=(p,ip,port)=>{p.src=ip;if(port!==undefined){if(p.proto==='icmp')p.icmp.id=port;else p.sport=port;}};
+const setDst=(p,ip,port)=>{p.dst=ip;if(port!==undefined){if(p.proto==='icmp')p.icmp.id=port;else p.dport=port;}};
+function matchACL(d,name,p){const rules=d.acls?.[name];if(!rules)return false;for(const r of rules){if((r.src==='any'||NL.inNet(p.src,r.src,NL.wildToMask(r.swild||'0.0.0.0')))&&(!r.ext||((r.dst==='any'||NL.inNet(p.dst,r.dst,NL.wildToMask(r.dwild||'0.0.0.0')))&&(r.proto==='ip'||r.proto===p.proto)&&(!r.port||r.port===p.dport))))return r.action==='permit';}return false;}
+P.natProxy=function(d,ifc,ip){if(configPort(d,ifc.key)?.natRole!=='outside')return false;if(!NL.inNet(ip,ifc.ip,ifc.mask))return false;return (d.nat?.statics||[]).some(s=>s.global===ip)||flows(d).some(f=>f.global===ip);};
+P.natIncoming=function(d,ifc,p){if(configPort(d,ifc.key)?.natRole!=='outside')return;const stat=d.nat?.statics?.find(s=>s.global===p.dst);if(stat){setDst(p,stat.local);return;}
+ const f=flows(d).find(f=>f.global===p.dst&&f.proto===p.proto&&f.remote===p.src&&(f.remotePort===undefined||f.remotePort===p.sport)&&f.globalPort===dport(p));if(f){setDst(p,f.local,f.localPort);f.hits++;f.until=Date.now()+120000;}
+};
+P.natOutgoing=function(d,inIfc,outIfc,p){if(configPort(d,inIfc.key)?.natRole!=='inside'||configPort(d,outIfc.key)?.natRole!=='outside')return true;const n=cfg(d),stat=n.statics.find(s=>s.local===p.src);if(stat){setSrc(p,stat.global);return true;}const rule=n.rules.find(r=>matchACL(d,r.acl,p)&&(!r.interface||r.interface===outIfc.key));if(!rule)return true;if(!['tcp','udp','icmp'].includes(p.proto))return false;
+ let table=flows(d),f=table.find(f=>f.local===p.src&&f.localPort===sport(p)&&f.proto===p.proto&&f.remote===p.dst&&f.remotePort===p.dport);
+ if(!f){if(table.length>=4096){this.event('warning','nat',d,'Table NAT pleine');return false;}let global;
+  if(rule.interface)global=outIfc.ip;
+  else{const pool=n.pools[rule.pool];if(!pool)return false;const start=NL.ip2n(pool.start),end=NL.ip2n(pool.end);if(end<start||end-start>1023)return false;const existing=table.find(x=>x.pool===rule.pool&&x.local===p.src);if(existing)global=existing.global;else for(let i=start;i<=end;i++){const ip=NL.n2ip(i);if(n.statics.some(s=>s.global===ip))continue;if(rule.overload||!table.some(x=>x.global===ip&&x.local!==p.src)){global=ip;break;}}}
+  if(!global){this.event('warning','nat',d,'Pool NAT épuisé');return false;}let globalPort=sport(p);if(rule.overload){let candidate=10000,used=new Set(table.filter(x=>x.proto===p.proto&&x.global===global).map(x=>x.globalPort));while(used.has(candidate)&&candidate<65535)candidate++;if(used.has(candidate))return false;globalPort=candidate;}
+  f={local:p.src,localPort:sport(p),global,globalPort,remote:p.dst,remotePort:p.dport,proto:p.proto,pool:rule.pool||'',until:Date.now()+120000,hits:0};table.push(f);this.event('info','nat',d,'Traduction créée',{inside:f.local,outside:f.global,protocol:f.proto});
+ }f.until=Date.now()+120000;f.hits++;setSrc(p,f.global,f.globalPort);return true;
+};
+P.neighbors=function(d,protocol='cdp'){if(d.powered===false||d[protocol]===false||(protocol==='lldp'&&d.lldp!==true))return [];const rows=[];for(const p of d.portOrder){const local=d.ports[p],peer=this.peerOf(d.id,p);if(!peer||!this.portUp(d.id,p)||local.media==='serial'||local[protocol+'Enable']===false)continue;const other=this.devices[peer.dev],remote=other.ports[peer.port];if(NL.isHost(other.type)||other[protocol]===false||(protocol==='lldp'&&other.lldp!==true)||remote[protocol+'Enable']===false)continue;if(protocol==='lldp'&&(local.lldpReceive===false||remote.lldpTransmit===false))continue;rows.push({name:other.name,local:p,remote:peer.port,model:other.modelLabel||NL.TYPES[other.type].model||other.type,ip:this.l3Ifaces(other).find(i=>i.up&&i.ip)?.ip||'',type:other.type});}return rows;};
+const tcpConnect=P.tcpConnect;P.tcpConnect=function(id,ip,port){const result=tcpConnect.call(this,id,ip,port);if(result.status==='open'){const reply=(result.trace||[]).find(x=>x.frame?.payload?.proto==='tcp'&&x.frame.payload.data?.op==='SYN-ACK');result.targetDeviceId=reply?.from||this.findByIP(ip)?.id;}return result;};
+G.NLX={natConfig:cfg,flows,matchACL};
+})(window);
+(function(G){G.NLX.natLab=function(){const n=new G.NL.Net();n.notes=[];const r=n.addDevice('router',330,50,'R-NAT'),sw=n.addDevice('switch',60,180,'SW-LAN','gigabit'),wan=n.addDevice('switch',610,180,'SW-PUBLIC');Object.assign(r.ports['GigabitEthernet0/0'],{ip:'192.168.10.1',mask:'255.255.255.0',shutdown:false,natRole:'inside'});Object.assign(r.ports['GigabitEthernet0/1'],{ip:'203.0.113.1',mask:'255.255.255.0',shutdown:false,natRole:'outside'});n.connect(r.id,'GigabitEthernet0/0',sw.id,sw.portOrder[25],'auto');n.connect(r.id,'GigabitEthernet0/1',wan.id,'GigabitEthernet0/1','auto');
+function host(type,name,ip,s,p,x){const d=n.addDevice(type,x,350,name);G.NLOS.quickInstall(n,d,type==='server'?'ubuntusrv':'win11');d.name=name;Object.assign(d,{ip,mask:'255.255.255.0',gw:s===sw?'192.168.10.1':'',dns:'203.0.113.10'});if(type==='server'){d.apps.web={running:true};d.services.dns={on:true,records:[{name:'public.lab',type:'A',ip:'203.0.113.10'}]};}n.connect(d.id,d.portOrder[0],s.id,p,'auto');return d;}
+host('pc','PC-A','192.168.10.10',sw,sw.portOrder[0],-100);host('pc','PC-B','192.168.10.11',sw,sw.portOrder[1],70);host('server','WEB-INTERNE','192.168.10.20',sw,sw.portOrder[2],240);host('server','PUBLIC','203.0.113.10',wan,'FastEthernet0/1',610);
+r.acls['1']=[{action:'permit',src:'192.168.10.0',swild:'0.0.0.255'}];r.nat={statics:[{local:'192.168.10.20',global:'203.0.113.20'}],pools:{},rules:[{acl:'1',interface:'GigabitEthernet0/1',overload:true}]};n.notes.push({id:G.NL.uid('note'),x:10,y:-90,text:'NAT / PAT IPv4\nLAN 192.168.10.0/24 → PUBLIC 203.0.113.0/24\nWEB-INTERNE publié en 203.0.113.20'});n.recompute();return {...n.toJSON(),notes:n.notes};};})(window);

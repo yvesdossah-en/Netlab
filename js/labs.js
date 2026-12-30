@@ -1,0 +1,120 @@
+/* NETLAB — labos d'exemple */
+(function () {
+  'use strict';
+  const { NLOS } = window;
+  function host(net, type, os, x, y, name, ip) {
+    const d = net.addDevice(type, x, y); d.os = { id: os, installed: false };
+    NLOS.quickInstall(net, d, os); d.name = name;
+    if (NLOS.OS[os].family === 'linux') d.fs = NLOS.defaultFs(d);
+    if (ip === 'dhcp') { d.ipMode = 'dhcp'; d.ip = d.mask = d.gw = d.dns = ''; }
+    else if (ip) Object.assign(d, { ipMode: 'static', ip: ip[0], mask: ip[1] || '255.255.255.0', gw: ip[2] || '', dns: ip[3] || '' });
+    else Object.assign(d, { ipMode: 'static', ip: '', mask: '', gw: '', dns: '' });
+    return d;
+  }
+  function cisco(net, type, x, y, name) { const d = net.addDevice(type, x, y); d.name = name; return d; }
+  const C = (net, a, ap, b, bp) => net.connect(a.id, ap, b.id, bp, 'auto');
+  const note = (net, x, y, text) => net.notes.push({ id: 'n' + Math.random().toString(36).slice(2, 8), x, y, text });
+
+  const LABS = [
+    {
+      name: 'Atelier · Interfaces et matériel',
+      desc: 'Parc prêt à explorer : Windows, Server, GNOME, consoles Linux, Proxmox et châssis Cisco.',
+      build(net, api) {
+        const sw=cisco(net,'switch',0,0,'SW-ATELIER');
+        const r=cisco(net,'router',0,-170,'R-PASSERELLE');
+        api.run(r,['enable','configure terminal','interface GigabitEthernet0/0','ip address 10.20.0.1 255.255.255.0','no shutdown','end','write memory']);
+        C(net,r,'GigabitEthernet0/0',sw,'GigabitEthernet0/1');
+        const catalog=[
+          ['pc','win11','PC-W11'],['pc','win10','PC-W10'],['pc','ubuntu','UBUNTU'],
+          ['server','winsrv2025','SRV-2025'],['server','winsrv2022','SRV-CORE'],['server','debian','DEBIAN-GNOME'],
+          ['server','ubuntusrv','UBUNTU-SRV'],['server','debian','DEBIAN-CLI'],['server','proxmox','PVE'],
+          ['laptop','win11','LAPTOP-W11']
+        ];
+        catalog.forEach(([type,os,name],i)=>{
+          const d=host(net,type,os,(i%3-1)*250,170+Math.floor(i/3)*180,name,['10.20.0.'+(11+i),'255.255.255.0','10.20.0.1']);
+          if(name==='SRV-CORE'){d.os.core=true;d.os.edition='Windows Server 2022 Standard (Server Core)';}
+          if(name==='DEBIAN-GNOME')d.os.desktop=true;
+          C(net,d,d.portOrder[0],sw,'FastEthernet0/'+(i+1));
+        });
+        note(net,120,-210,'ATELIER DES INTERFACES\nRéseau 10.20.0.0/24\nProxmox : https://10.20.0.19:8006');
+      },
+      guide: '<h3>Explorer les machines</h3><p>Touche une machine pour ouvrir son système. Windows et GNOME disposent de menus et d’applications ; Server Core, Ubuntu Server et Debian CLI restent en console.</p><h3>Matériel et câbles</h3><p>Dans chaque fenêtre, ouvre <b>Matériel &amp; ports</b>. Touche un connecteur pour voir son voisin. Éteins le switch pour observer les liaisons tomber, puis rallume-le. Touche un câble sur le plan pour l’inspecter.</p><h3>Administration Proxmox</h3><p>Depuis Edge ou Firefox dans un PC du labo : <b>https://10.20.0.19:8006</b>, compte <b>root</b>, mot de passe de démonstration <b>P@ssw0rd</b>.</p><p>Pour pratiquer une installation, crée un nouveau plan et ajoute une machine depuis le tiroir Matériel. Les étapes sont simulées, sans ISO.</p>'
+    },
+
+    {
+      name: '1 · Premier réseau local', desc: 'Deux PC Windows 11 et un switch. Idéal pour découvrir ping, ipconfig et la table MAC.',
+      build(net, api) {
+        const sw = cisco(net, 'switch', 0, 0, 'SW1');
+        const a = host(net, 'pc', 'win11', -200, 150, 'PC-01', ['192.168.1.11', '255.255.255.0']);
+        const b = host(net, 'pc', 'win11', 200, 150, 'PC-02', ['192.168.1.12', '255.255.255.0']);
+        C(net, a, 'FastEthernet0', sw, 'FastEthernet0/1'); C(net, b, 'FastEthernet0', sw, 'FastEthernet0/2');
+        note(net, -260, -120, 'Réseau 192.168.1.0/24\nOuvre PC-01 › Invite de commandes › ping 192.168.1.12\nPuis SW1 › CLI : enable / show mac address-table');
+      },
+      guide: '<ol><li>Ouvre <b>PC-01</b> › Invite de commandes › <code>ipconfig</code> puis <code>ping 192.168.1.12</code>.</li><li>Passe en mode <b>Simulation</b> et relance le ping : observe l’ARP (jaune) puis l’ICMP (rose).</li><li>Ouvre <b>SW1</b> › CLI : <code>enable</code> puis <code>show mac address-table</code>.</li><li>Défi : ajoute un 3e PC avec l’adresse 192.168.1.13 et teste-le.</li></ol>'
+    },
+    {
+      name: '2 · VLAN, routage inter-VLAN et DHCP', desc: 'Router-on-a-stick : 2 VLAN, sous-interfaces dot1Q, trunk et DHCP sur le routeur. Entièrement configuré.',
+      build(net, api) {
+        const r = cisco(net, 'router', 0, -170, 'R1'), sw = cisco(net, 'switch', 0, 0, 'SW1');
+        const pcs = [['PC-ADM-1', -330, 'win11', 1], ['PC-ADM-2', -110, 'win10', 2], ['PC-ELV-1', 110, 'ubuntu', 11], ['PC-ELV-2', 330, 'win11', 12]].map(([n, x, os, p]) => { const d = host(net, 'pc', os, x, 170, n, 'dhcp'); C(net, d, 'FastEthernet0', sw, 'FastEthernet0/' + p); return d; });
+        C(net, sw, 'GigabitEthernet0/1', r, 'GigabitEthernet0/0');
+        api.run(sw, ['enable', 'conf t', 'vlan 10', 'name ADMIN', 'vlan 20', 'name ELEVES', 'exit', 'interface range f0/1-10', 'switchport mode access', 'switchport access vlan 10', 'interface range f0/11-20', 'switchport mode access', 'switchport access vlan 20', 'interface g0/1', 'switchport mode trunk', 'switchport trunk allowed vlan 10,20', 'end', 'write memory']);
+        api.run(r, ['enable', 'conf t', 'interface g0/0', 'no shutdown', 'interface g0/0.10', 'description VLAN ADMIN', 'encapsulation dot1Q 10', 'ip address 192.168.10.254 255.255.255.0', 'interface g0/0.20', 'description VLAN ELEVES', 'encapsulation dot1Q 20', 'ip address 192.168.20.254 255.255.255.0', 'exit', 'ip dhcp excluded-address 192.168.10.200 192.168.10.254', 'ip dhcp excluded-address 192.168.20.200 192.168.20.254', 'ip dhcp pool ADMIN', 'network 192.168.10.0 255.255.255.0', 'default-router 192.168.10.254', 'dns-server 192.168.10.254', 'ip dhcp pool ELEVES', 'network 192.168.20.0 255.255.255.0', 'default-router 192.168.20.254', 'dns-server 192.168.20.254', 'end', 'write memory']);
+        for (const p of pcs) net.dhcpRenew(p.id);
+        note(net, -420, -230, 'VLAN 10 ADMIN : 192.168.10.0/24 (Fa0/1-10)\nVLAN 20 ELEVES : 192.168.20.0/24 (Fa0/11-20)\nTrunk SW1 Gi0/1 ↔ R1 Gi0/0 (sous-interfaces .10 et .20)');
+      },
+      guide: '<ol><li>Les 4 PC ont obtenu leur adresse par DHCP : vérifie avec <code>ipconfig /all</code> (ou <code>ip a</code> sur Ubuntu).</li><li>Depuis PC-ADM-1, ping PC-ELV-2 : le trafic passe par le routeur (routage inter-VLAN). Vérifie avec <code>tracert</code>.</li><li>Sur SW1 : <code>show vlan brief</code>, <code>show interfaces trunk</code>. Sur R1 : <code>show ip interface brief</code>, <code>show ip dhcp binding</code>, <code>show running-config</code>.</li><li>Défi : crée un VLAN 30 « SERVEURS » (ports Fa0/21-24), la sous-interface Gi0/0.30 et un pool DHCP.</li></ol>'
+    },
+    {
+      name: '3 · OSPF entre trois sites', desc: 'Trois routeurs reliés en série, chaque site a son LAN. OSPF zone 0 configuré : observe la convergence.',
+      build(net, api) {
+        const r = [cisco(net, 'router', -320, 0, 'R-PARIS'), cisco(net, 'router', 0, 0, 'R-LYON'), cisco(net, 'router', 320, 0, 'R-NICE')];
+        C(net, r[0], 'GigabitEthernet0/1', r[1], 'GigabitEthernet0/1'); C(net, r[1], 'GigabitEthernet0/2', r[2], 'GigabitEthernet0/2');
+        const lan = [['10.1.0', 'PC-PARIS'], ['10.2.0', 'PC-LYON'], ['10.3.0', 'PC-NICE']].map(([n, name], i) => { const sw = cisco(net, 'switch', r[i].x, 150, 'SW-' + name.slice(3)); const p = host(net, 'pc', i === 1 ? 'ubuntu' : 'win11', r[i].x, 290, name, [n + '.10', '255.255.255.0', n + '.1']); C(net, sw, 'GigabitEthernet0/1', r[i], 'GigabitEthernet0/0'); C(net, p, 'FastEthernet0', sw, 'FastEthernet0/1'); return n; });
+        api.run(r[0], ['en', 'conf t', 'int g0/0', 'ip add 10.1.0.1 255.255.255.0', 'no sh', 'int g0/1', 'ip add 172.16.12.1 255.255.255.252', 'no sh', 'router ospf 1', 'router-id 1.1.1.1', 'network 10.1.0.0 0.0.0.255 area 0', 'network 172.16.12.0 0.0.0.3 area 0', 'passive-interface g0/0', 'end', 'wr']);
+        api.run(r[1], ['en', 'conf t', 'int g0/0', 'ip add 10.2.0.1 255.255.255.0', 'no sh', 'int g0/1', 'ip add 172.16.12.2 255.255.255.252', 'no sh', 'int g0/2', 'ip add 172.16.23.1 255.255.255.252', 'no sh', 'router ospf 1', 'router-id 2.2.2.2', 'network 10.2.0.0 0.0.0.255 area 0', 'network 172.16.0.0 0.0.255.255 area 0', 'passive-interface g0/0', 'end', 'wr']);
+        api.run(r[2], ['en', 'conf t', 'int g0/0', 'ip add 10.3.0.1 255.255.255.0', 'no sh', 'int g0/2', 'ip add 172.16.23.2 255.255.255.252', 'no sh', 'router ospf 1', 'router-id 3.3.3.3', 'network 10.3.0.0 0.0.0.255 area 0', 'network 172.16.23.0 0.0.0.3 area 0', 'passive-interface g0/0', 'end', 'wr']);
+        note(net, -380, -110, 'Liaisons WAN : 172.16.12.0/30 et 172.16.23.0/30 · OSPF processus 1, zone 0');
+      },
+      guide: '<ol><li>Sur R-LYON : <code>show ip ospf neighbor</code> puis <code>show ip route</code> (routes « O »).</li><li>Depuis PC-PARIS : <code>tracert 10.3.0.10</code>.</li><li>Coupe le lien : sur R-LYON <code>conf t</code> › <code>int g0/2</code> › <code>shutdown</code>, observe le message OSPF et la table de routage.</li><li>Défi : ajoute un lien direct R-PARIS Gi0/2 ↔ R-NICE Gi0/1 (172.16.13.0/30) pour créer de la redondance.</li></ol>'
+    },
+    {
+      name: '4 · Exercice : serveur GLPI (LAMP)', desc: 'Un serveur Ubuntu vierge et un PC d’administration. À toi d’installer Apache, PHP, MariaDB puis GLPI.',
+      build(net) {
+        const sw = cisco(net, 'switch', 0, 0, 'SW1');
+        const srv = host(net, 'server', 'ubuntusrv', -230, 160, 'srv-glpi', ['192.168.50.10', '255.255.255.0', '192.168.50.254', '192.168.50.10']);
+        const pc = host(net, 'pc', 'win11', 230, 160, 'PC-ADMIN', ['192.168.50.20', '255.255.255.0', '192.168.50.254', '192.168.50.10']);
+        const p2 = host(net, 'pc', 'win10', 0, 220, 'PC-COMPTA', ['192.168.50.21', '255.255.255.0', '192.168.50.254', '192.168.50.10']);
+        C(net, srv, 'GigabitEthernet0', sw, 'FastEthernet0/1'); C(net, pc, 'FastEthernet0', sw, 'FastEthernet0/2'); C(net, p2, 'FastEthernet0', sw, 'FastEthernet0/3');
+        note(net, -300, -120, 'srv-glpi : Ubuntu Server 192.168.50.10 (admin / admin)\nPC-ADMIN : 192.168.50.20 — navigateur → http://192.168.50.10/glpi');
+      },
+      guide: '<ol><li>Ouvre <b>srv-glpi</b> › Terminal : <code>sudo apt update</code> puis <code>sudo apt install apache2 php mariadb-server glpi</code>.</li><li>Crée la base : <code>sudo mysql</code> puis<br><code>CREATE DATABASE glpi;</code><br><code>CREATE USER \'glpi\'@\'localhost\' IDENTIFIED BY \'Glpi2026!\';</code><br><code>GRANT ALL PRIVILEGES ON glpi.* TO \'glpi\'@\'localhost\';</code><br><code>FLUSH PRIVILEGES;</code> puis <code>exit</code>.</li><li>Sur <b>PC-ADMIN</b> › Microsoft Edge : <code>http://192.168.50.10/glpi</code> et suis l’assistant (serveur SQL : localhost, utilisateur glpi).</li><li>Connecte-toi avec <b>glpi / glpi</b>, change les mots de passe par défaut, lance <b>Outils › Découverte réseau</b> et crée un ticket.</li><li>Bonus : vérifie tes tickets en SQL (<code>SELECT * FROM glpi_tickets;</code>) et installe phpMyAdmin.</li></ol>'
+    },
+    {
+      name: '5 · Exercice : Windows Server DHCP & DNS', desc: 'Windows Server 2022 + 3 clients en DHCP. Installe les rôles, crée l’étendue et un enregistrement DNS.',
+      build(net) {
+        const sw = cisco(net, 'switch', 0, 0, 'SW1');
+        const srv = host(net, 'server', 'winsrv2022', 0, -170, 'SRV-AD01', ['192.168.100.10', '255.255.255.0', '192.168.100.254', '192.168.100.10']);
+        C(net, srv, 'GigabitEthernet0', sw, 'GigabitEthernet0/1');
+        [['PC-01', -260, 'win11'], ['PC-02', 0, 'win10'], ['LAPTOP-01', 260, 'win11']].forEach(([n, x, os], i) => { const d = host(net, i === 2 ? 'laptop' : 'pc', os, x, 170, n, 'dhcp'); C(net, d, 'FastEthernet0', sw, 'FastEthernet0/' + (i + 1)); });
+        note(net, -320, -260, 'SRV-AD01 : 192.168.100.10 (Administrateur / P@ssw0rd)\nObjectif : pool 192.168.100.100 → .149, DNS intranet.lab.local');
+      },
+      guide: '<ol><li>Ouvre <b>SRV-AD01</b> › Gestionnaire de serveur : installe les rôles <b>DHCP</b>, <b>DNS</b> et <b>IIS</b>.</li><li>Console DHCP : étendue début 192.168.100.100, masque 255.255.255.0, 50 adresses, passerelle 192.168.100.254, DNS 192.168.100.10, puis démarre le service.</li><li>Gestionnaire DNS : ajoute <code>intranet.lab.local</code> → A → 192.168.100.10.</li><li>Sur chaque PC : <code>ipconfig /renew</code>, puis <code>nslookup intranet.lab.local</code> et ouvre <code>http://intranet.lab.local</code> dans Edge.</li><li>Passe en mode Simulation pendant un <code>ipconfig /renew</code> pour voir le DORA (Discover, Offer, Request, Ack).</li></ol>'
+    },
+    {
+      name: '6 · Proxmox VE et poste d’administration', desc: 'Un hyperviseur Proxmox VE 8 et un PC Windows 11 pour l’administrer via https://IP:8006.',
+      build(net) {
+        const sw = cisco(net, 'switch', 0, 0, 'SW1');
+        const pve = host(net, 'server', 'proxmox', -220, 160, 'pve01', null);
+        Object.assign(pve, { ip: '192.168.1.100', mask: '255.255.255.0', gw: '192.168.1.254', dns: '192.168.1.254' });
+        const pc = host(net, 'pc', 'win11', 220, 160, 'PC-ADMIN', ['192.168.1.20', '255.255.255.0', '192.168.1.254']);
+        C(net, pve, 'GigabitEthernet0', sw, 'FastEthernet0/1'); C(net, pc, 'FastEthernet0', sw, 'FastEthernet0/2');
+        note(net, -300, -110, 'pve01 : https://192.168.1.100:8006 — root / P@ssw0rd');
+      },
+      guide: '<ol><li>Sur <b>PC-ADMIN</b> › Edge : <code>https://192.168.1.100:8006</code>, connexion <b>root / P@ssw0rd</b>.</li><li>Crée une VM Debian (Create VM) et un conteneur LXC, démarre-les.</li><li>Dans le Shell de <b>pve01</b> : <code>qm list</code>, <code>pct list</code>, <code>pvesm status</code>, <code>qm create 120 --name test --memory 1024</code>.</li></ol>'
+    },
+    { name: 'Labo vierge', desc: 'Repartir d’un plan de travail vide.', build() { } }
+  ];
+  window.NETLAB.registerLabs(LABS);
+  window.NETLAB.firstRun(LABS);
+})();
