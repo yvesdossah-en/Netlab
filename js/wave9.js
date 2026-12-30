@@ -25,8 +25,26 @@
     if (srv._dhcp6Leases[mac]) return srv._dhcp6Leases[mac];
     const base = V6.toBig(net6(pool.prefix, pool.plen));
     const idx = Object.keys(srv._dhcp6Leases).length;
-    const lease = { ip: V6.fromBig(base + BigInt(0x1000 + idx)), plen: pool.plen, dns: pool.dns, mac };
+    const lease = { ip: V6.fromBig(base + BigInt(0x1000 + idx)), plen: pool.plen, dns: pool.dns, domain: pool.domain || '', mac };
     srv._dhcp6Leases[mac] = lease; return lease;
+  };
+
+  // Serveur DHCPv6 central atteint via un relais (ipv6 dhcp relay destination) sur le routeur du lien.
+  // Le serveur choisit le pool par l'adresse du lien (link-address), comme un giaddr IPv6.
+  P._dhcp6ServerViaRelay = function (dev, ifc4) {
+    for (const e of this.l2Endpoints(dev, ifc4)) {
+      const rt = e.dev; if (!rt || rt.type !== 'router') continue;
+      const rp = rt.ports[e.iface.key]; if (!rp || !rp.relay6 || !rp.ip6) continue;
+      const linkAddr = rp.ip6, dest = rp.relay6;
+      const srv = Object.values(this.devices).find(d => d.dhcp6Pools && Object.keys(d.dhcp6Pools).length && this.ownsIP6(d, dest));
+      if (!srv) continue;
+      const reach = this.ping6(rt.id, dest); // joignabilité L3 relais → serveur
+      if (!reach || reach.status !== 'reply') continue;
+      const pool = Object.values(srv.dhcp6Pools).find(p => p.prefix && net6(p.prefix, p.plen) === net6(linkAddr, p.plen));
+      if (!pool) continue;
+      return { srv, pool, srvLL: V6.linkLocal(e.iface.mac), relay: true, via: rt.name };
+    }
+    return null;
   };
 
   // Interfaces routeur en « ipv6 address dhcp » : attribution à chaque recalcul.
@@ -38,8 +56,8 @@
         if (!P2.ip6dhcp) continue;
         if (!this.portUp(r.id, p)) { P2.ip6 = ''; P2.plen6 = 0; continue; }
         const ifc4 = this.l3Ifaces(r).find(i => i.key === p);
-        const s = ifc4 && this._dhcp6ServerOnLink(r, ifc4);
-        if (s) { const l = this._dhcp6Alloc(s.srv, s.pool, P2.mac); P2.ip6 = l.ip; P2.plen6 = l.plen; }
+        const s = ifc4 && (this._dhcp6ServerOnLink(r, ifc4) || this._dhcp6ServerViaRelay(r, ifc4));
+        if (s) { const l = this._dhcp6Alloc(s.srv, s.pool, P2.mac); P2.ip6 = l.ip; P2.plen6 = l.plen; if (l.dns) P2.dns6 = l.dns; if (l.domain) P2.domain6 = l.domain; }
         else { P2.ip6 = ''; P2.plen6 = 0; }
       }
     }
@@ -50,12 +68,35 @@
     if (!NL.isHost(dev.type)) return false;
     const ifc4 = this.l3Ifaces(dev)[0];
     if (!ifc4 || !ifc4.up) { dev.ip6 = ''; dev.plen6 = 0; return false; }
-    const s = this._dhcp6ServerOnLink(dev, ifc4);
+    const s = this._dhcp6ServerOnLink(dev, ifc4) || this._dhcp6ServerViaRelay(dev, ifc4);
     if (!s) { dev.ip6 = ''; dev.plen6 = 0; return false; }
     const l = this._dhcp6Alloc(s.srv, s.pool, ifc4.mac);
-    dev.ip6 = l.ip; dev.plen6 = l.plen; if (l.dns) dev.dns6 = l.dns;
-    if (s.srvLL) dev.gw6 = s.srvLL; // passerelle = lien-local du serveur sur ce lien
+    dev.ip6 = l.ip; dev.plen6 = l.plen; if (l.dns) dev.dns6 = l.dns; if (l.domain) dev.domain6 = l.domain;
+    if (s.srvLL) dev.gw6 = s.srvLL; // passerelle = lien-local du routeur/serveur sur ce lien
     return true;
+  };
+
+  // DHCPv6 « stateless » (information-request) : l'hôte garde son adresse SLAAC et ne récupère
+  // que les options (DNS, domaine) auprès d'un serveur joignable sur le lien. N'alloue AUCUNE adresse.
+  P.dhcpv6InfoRequest = function (dev) {
+    if (!NL.isHost(dev.type)) return null;
+    const ifc4 = this.l3Ifaces(dev)[0];
+    if (!ifc4 || !ifc4.up) return null;
+    // Serveur d'options sur le lien : pool lié à l'interface (ipv6 dhcp server) fournissant DNS/domaine,
+    // même sans préfixe d'adresse (stateless pur). À défaut, on accepte un pool d'adresses (DNS/domaine).
+    let pool = null;
+    for (const e of this.l2Endpoints(dev, ifc4)) {
+      const sp = e.dev.ports && e.dev.ports[e.iface.key];
+      if (sp && sp.dhcp6server && e.dev.dhcp6Pools && e.dev.dhcp6Pools[sp.dhcp6server]) {
+        const p = e.dev.dhcp6Pools[sp.dhcp6server];
+        if (p.dns || p.domain) { pool = p; break; }
+      }
+    }
+    if (!pool) { const s = this._dhcp6ServerViaRelay(dev, ifc4); if (s) pool = s.pool; }
+    if (!pool) return null;
+    const opt = { dns: pool.dns || '', domain: pool.domain || '' };
+    if (opt.dns) dev.dns6 = opt.dns; if (opt.domain) dev.domain6 = opt.domain;
+    return opt; // l'adresse (dev.ip6) n'est pas modifiée : elle reste celle de SLAAC
   };
 
   const origRecompute = P.recompute;
@@ -66,8 +107,8 @@
     if (!Object.keys(pools).length) return 'Aucun pool DHCPv6.';
     return Object.values(pools).map(p => {
       const leases = Object.values(dev._dhcp6Leases || {});
-      return `DHCPv6 pool: ${p.name}\n  Address prefix: ${p.prefix || '(non défini)'}/${p.plen}\n  DNS server: ${p.dns || '(aucun)'}\n  Baux actifs: ${leases.length}` +
-        (leases.length ? '\n' + leases.map(l => '    ' + l.mac + ' → ' + l.ip).join('\n') : '');
+      return `DHCPv6 pool: ${p.name}\n  Address prefix: ${p.prefix || '(non défini — pool d’options/stateless)'}${p.prefix ? '/' + p.plen : ''}\n  DNS server: ${p.dns || '(aucun)'}\n  Domain name: ${p.domain || '(aucun)'}\n  Baux actifs: ${leases.length}` +
+        (leases.length ? '\n' + leases.map(l => '    ' + l.mac + ' → ' + l.ip + (l.domain ? ' (' + l.domain + ')' : '')).join('\n') : '');
     }).join('\n\n');
   };
 

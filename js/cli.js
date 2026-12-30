@@ -259,11 +259,14 @@
   cmd('C', 'ipv6 router rip <word>', (c, a, neg) => { if (c.d.type !== 'router') return c.inv(); c.d.ripng = neg ? null : (c.d.ripng || { name: a[0] }); c.changed(); return ''; }, { neg: true, dev: 'router' });
   cmd('I', 'ipv6 rip <word> enable', (c, a, neg) => c.l3prop(o => { o.ripng = neg ? null : a[0]; }), { neg: true, dev: 'router' });
   // DHCPv6 (stateful)
-  cmd('C', 'ipv6 dhcp pool <word>', (c, a, neg) => { if (c.d.type !== 'router') return c.inv(); c.d.dhcp6Pools = c.d.dhcp6Pools || {}; if (neg) { delete c.d.dhcp6Pools[a[0]]; c.changed(); return ''; } c.d.dhcp6Pools[a[0]] = c.d.dhcp6Pools[a[0]] || { name: a[0], prefix: '', plen: 64, dns: '' }; c.mode = 'dhcp6'; c.ctx = { pool: a[0] }; return ''; }, { neg: true, dev: 'router' });
+  cmd('C', 'ipv6 dhcp pool <word>', (c, a, neg) => { if (c.d.type !== 'router') return c.inv(); c.d.dhcp6Pools = c.d.dhcp6Pools || {}; if (neg) { delete c.d.dhcp6Pools[a[0]]; c.changed(); return ''; } c.d.dhcp6Pools[a[0]] = c.d.dhcp6Pools[a[0]] || { name: a[0], prefix: '', plen: 64, dns: '', domain: '' }; c.mode = 'dhcp6'; c.ctx = { pool: a[0] }; return ''; }, { neg: true, dev: 'router' });
   cmd('X', 'address prefix <word>', (c, a) => { const m = /^([0-9a-fA-F:]+)\/(\d+)$/.exec(a[0]); if (!m || !NLV6.isV6(m[1])) return '% Préfixe IPv6 invalide (ex. 2001:db8:1::/64)'; const p = c.d.dhcp6Pools[c.ctx.pool]; p.prefix = m[1]; p.plen = +m[2]; c.changed(); return ''; });
   cmd('X', 'dns-server <word>', (c, a, neg) => { c.d.dhcp6Pools[c.ctx.pool].dns = neg ? '' : a[0]; return ''; }, { neg: true });
-  cmd('X', 'domain-name <word>', () => '', { neg: true });
+  cmd('X', 'domain-name <word>', (c, a, neg) => { c.d.dhcp6Pools[c.ctx.pool].domain = neg ? '' : a[0]; c.changed(); return ''; }, { neg: true });
   cmd('I', 'ipv6 dhcp server <word>', (c, a, neg) => c.l3prop(o => { o.dhcp6server = neg ? '' : a[0]; }), { neg: true, dev: 'router' });
+  cmd('I', 'ipv6 dhcp relay destination <word>', (c, a, neg) => { if (!neg && !NLV6.isV6(a[0])) return '% Adresse IPv6 invalide (ex. 2001:db8:f::2)'; return c.l3prop(o => { o.relay6 = neg ? '' : a[0]; }); }, { neg: true, dev: 'router' });
+  cmd('I', 'ipv6 nd other-config-flag', (c, a, neg) => c.l3prop(o => { o.ndOther = !neg; }), { neg: true, dev: 'router' });
+  cmd('I', 'ipv6 nd managed-config-flag', (c, a, neg) => c.l3prop(o => { o.ndManaged = !neg; }), { neg: true, dev: 'router' });
   cmd('I', 'ipv6 address dhcp', (c, a, neg) => c.l3prop(o => { o.ip6dhcp = !neg; if (neg) { o.ip6 = ''; o.plen6 = 0; } }), { neg: true, dev: 'router' });
   cmd('UP', 'ping ipv6 <word>', (c, a) => c.ping6cli(a[0], 5));
   S('ipv6 interface brief', c => c.showIpv6IntBrief());

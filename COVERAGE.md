@@ -20,7 +20,8 @@ Légende : ✅ **Testée** (scénarios précis) · 🟡 **Partiellement testée*
 | HSRP | **rôle actif, continuité, bascule, retour (preempt)** | hsrp |
 | VRRP | **rôle maître, continuité, bascule, retour (preempt)** | vrrp |
 | Wi‑Fi (AP, WPA2) | **association selon SSID/PSK, connectivité, rejet mauvais PSK/SSID** | wifi |
-| DHCPv6 | **pool serveur + attribution d'adresse côté client dans le préfixe** | dhcpv6 |
+| DHCPv6 | pool serveur + attribution d'adresse côté client dans le préfixe | dhcpv6 |
+| DHCPv6 approfondi | **stateful (options DNS + domaine, bail stable par MAC, clients distincts), stateless (information-request : adresse SLAAC inchangée, options seules), relais `ipv6 dhcp relay destination` (serveur central, sélection du pool par le préfixe du lien) + contrôle négatif** | dhcpv6plus |
 | SLAAC (IPv6) | **adresse dérivée du préfixe annoncé (EUI‑64), /64, passerelle = lien‑local routeur, échec sans routeur annonceur** | slaac |
 | ACL (standard/étendue) | **ordre (1re correspondance), direction (in/out), protocole, port** | acl |
 | DHCP (pool routeur) | **exclusions, pas de collision routeur, pas de doublon, masque/passerelle** | dhcp |
