@@ -70,4 +70,8 @@ Contrôleur Wi‑Fi (WLC — l'AP autonome est testé) · VoIP / CME · IoT (cap
 
 ## Limite de méthode
 
-Tous les tests tournent en **émulation Chromium** (Playwright). Ils ne remplacent pas un essai sur **Safari / iPhone réel** (voir `IPHONE.md`) ni une validation multi‑navigateur.
+Tous les tests tournent en **émulation Chromium** (Playwright) :
+- **Tests moteur** (`tests/run.mjs`, 133 scénarios) : exécutés sur `index.html` chargé en `file://`, sans tactile — ils valident la logique du moteur contre un oracle.
+- **Tests d'interface** (`tests/ui-run.mjs`, 14 scénarios) : exécutés en **émulation tactile iPhone** (contexte « iPhone 13 », `hasTouch`), par **taps réels** sur des éléments visibles, sans manipulation du DOM ni clic forcé ; le guide est fermé par son bouton ✕.
+
+Cette **émulation tactile iPhone** reproduit la cinématique d'interaction mais **ne remplace pas** un essai sur **Safari / iPhone réel** (voir `IPHONE.md`) ni une validation multi‑navigateur.
