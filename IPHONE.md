@@ -2,7 +2,9 @@
 
 À exécuter sur l'appareil réel. Ces étapes vérifient ce qu'une émulation **ne** prouve **pas** : installation, persistance, hors‑ligne, et mise à jour. Notez le résultat de chaque étape (OK / KO + ce que vous observez).
 
-La version de l'application est affichée en bas à droite (barre d'état), p. ex. `NetLab v1.2.0 · 2026-12-30`. Notez‑la avant et après une mise à jour.
+La version de l'application est affichée en bas à droite (barre d'état), p. ex. `NetLab v1.4.0 · 2026-12-30`. Notez‑la avant et après une mise à jour.
+
+> **⚠ Point critique — fiabilité des sauvegardes (bug signalé).** Sur iPhone, l'app **ouverte depuis l'icône** (plein écran) et l'app **ouverte dans un onglet Safari** peuvent utiliser **deux stockages séparés** : un travail enregistré dans l'un peut être **invisible** dans l'autre. **Faites donc tout le test depuis l'icône**, de bout en bout. Avant d'enregistrer quoi que ce soit d'important, ouvrez **« Mes travaux » → 🔎 Diagnostic du stockage** : la ligne « Lancements comptés ici » doit augmenter à chaque réouverture (preuve que le stockage persiste), et un avertissement s'affiche si vous mélangez onglet et icône. En cas de doute, **« Exporter toutes mes sauvegardes »** place un fichier dans l'app Fichiers (iCloud), réimportable partout.
 
 ## 1. Installation depuis Safari
 1. Ouvrir **https://yvesdossah-en.github.io/Netlab/** dans **Safari** (pas l'app Claude).
@@ -10,16 +12,20 @@ La version de l'application est affichée en bas à droite (barre d'état), p. e
 3. Lancer depuis l'icône NetLab : l'app doit s'ouvrir en **plein écran** (sans barre Safari).
    - ✔️ Attendu : icône NetLab présente, ouverture plein écran, version visible en bas.
 
-## 2. Créer / modifier / enregistrer / récupérer un laboratoire
+## 2. Créer / modifier / enregistrer / récupérer un laboratoire (DEPUIS L'ICÔNE)
 1. Poser un **routeur** et deux **PC**, les câbler, configurer des IP, faire un **ping** (doit réussir).
-2. **Fichier → Enregistrer** (conserve dans « Mes travaux » du navigateur).
-3. **Fichier → Nouveau**, puis **Fichier → Ouvrir** / « Mes travaux » : le labo enregistré doit revenir **à l'identique**.
-   - ✔️ Attendu : équipements, câbles et configurations restaurés.
+2. **Fichier → Enregistrer**, donner un nom. L'app doit répondre **« Travail enregistré et vérifié ✓ »** (le ✓ signifie qu'elle a **relu** la sauvegarde ; sans ce message, l'enregistrement n'est **pas** confirmé — exporter aussitôt un `.netlab`).
+3. Ouvrir **« Mes travaux »** : l'enregistrement doit y figurer avec le bon nombre d'équipements.
+4. **Fichier → Nouveau**, puis « Mes travaux » → **Rappeler** : le labo doit revenir **à l'identique**.
+   - ✔️ Attendu : message « …vérifié ✓ », entrée visible, labo restauré.
 
-## 3. Fermeture complète puis réouverture
-1. Fermer l'app (balayer pour la retirer du sélecteur d'apps).
-2. La rouvrir depuis l'icône.
-   - ✔️ Attendu : le dernier travail (sauvegarde automatique) est toujours là.
+## 3. Parcours réel du bug : Enregistrer → fermer → rouvrir **hors‑ligne** → ouvrir
+1. Depuis l'**icône**, enregistrer un travail (voir §2, obtenir le ✓).
+2. **Fermer complètement** l'app (balayer pour la retirer du sélecteur d'apps).
+3. Activer le **mode Avion**.
+4. **Rouvrir depuis l'icône**, ouvrir **« Mes travaux »**.
+   - ✔️ Attendu : le travail est **présent** et **rappelable**.
+   - ✖️ Si « Mes travaux » est **vide** : ouvrir **🔎 Diagnostic** et noter *Écriture*, *Lancements comptés*, *Mode d'affichage* et l'éventuel avertissement onglet/icône, puis **me transmettre ces lignes** (c'est ce qui dira si l'écriture a échoué, si les données sont absentes, illisibles, ou dans un autre contexte).
 
 ## 4. Démarrage en mode Avion (après mise en cache)
 1. Lancer l'app **une fois** connecté (pour amorcer le cache).

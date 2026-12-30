@@ -1426,36 +1426,181 @@
   }
   function newLab() { loadLab({ devices: {}, links: {}, notes: [] });$('#labName').textContent='Nouveau laboratoire';status('Nouveau labo.'); }
 
-  // ---- Enregistrement des travaux dans le navigateur (localStorage) ----
+  // ---- Enregistrement fiable des travaux (localStorage primaire + miroir IndexedDB + vérification) ----
   const WORKS_KEY = 'netlab.works';
-  function loadWorks() { try { return JSON.parse(localStorage.getItem(WORKS_KEY)) || {}; } catch (e) { return {}; } }
-  function storeWorks(w) { try { localStorage.setItem(WORKS_KEY, JSON.stringify(w)); return true; } catch (e) { alert('Mémoire du navigateur pleine : impossible d’enregistrer. Supprime d’anciens travaux.'); return false; } }
+  // Journal de diagnostic (pour comprendre une perte APRÈS coup, y compris sur iPhone sans câble).
+  function logDiag(kind, detail) {
+    try {
+      const a = JSON.parse(localStorage.getItem('netlab.diag') || '[]');
+      a.push({ t: Date.now(), kind: String(kind), detail: String(detail == null ? '' : detail) });
+      while (a.length > 60) a.shift();
+      localStorage.setItem('netlab.diag', JSON.stringify(a));
+    } catch (e) { /* le diag ne doit jamais casser l'app */ }
+  }
+  // État brut/lisibilité : on distingue ABSENT (normal) de ILLISIBLE (corruption) — crucial pour ne pas écraser.
+  function worksState() {
+    let s; try { s = localStorage.getItem(WORKS_KEY); } catch (e) { return { state: 'read-error', error: String(e) }; }
+    if (s == null) return { state: 'absent', bytes: 0, count: 0 };
+    let o; try { o = JSON.parse(s); } catch (e) { return { state: 'corrupt', bytes: s.length, error: String(e) }; }
+    if (!o || typeof o !== 'object') return { state: 'corrupt', bytes: s.length };
+    return { state: 'ok', bytes: s.length, count: Object.keys(o).length };
+  }
+  function loadWorks() { const st = worksState(); return st.state === 'ok' ? JSON.parse(localStorage.getItem(WORKS_KEY)) : {}; }
+
+  // Miroir IndexedDB (redondance : survit mieux que localStorage sur certains navigateurs ; même origine).
+  function idbOpen() { return new Promise((res, rej) => { try { const r = indexedDB.open('netlab', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('kv'); } catch (_) {} }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); }
+  async function idbPut(key, val) { try { const db = await idbOpen(); await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); return true; } catch (e) { return false; } }
+  async function idbGet(key) { try { const db = await idbOpen(); return await new Promise((res, rej) => { const tx = db.transaction('kv', 'readonly'); const g = tx.objectStore('kv').get(key); g.onsuccess = () => res(g.result); g.onerror = () => rej(g.error); }); } catch (e) { return undefined; } }
+
+  // Écriture VÉRIFIÉE + garde anti-perte. opt.deleting autorise une réduction (suppression volontaire).
+  function storeWorks(w, opt) {
+    opt = opt || {};
+    let prevRaw = null; try { prevRaw = localStorage.getItem(WORKS_KEY); } catch (e) { return { ok: false, reason: 'read-error' }; }
+    if (!opt.deleting && prevRaw) {
+      let prev = null; try { prev = JSON.parse(prevRaw); } catch (_) { prev = null; }
+      const prevN = prev && typeof prev === 'object' ? Object.keys(prev).length : -1;
+      const newN = w && typeof w === 'object' ? Object.keys(w).length : 0;
+      // Refuser de détruire : des données existantes illisibles, ou une réduction du nombre de travaux hors suppression.
+      if (prev === null && prevRaw) { logDiag('shrink-blocked', 'existant illisible'); return { ok: false, reason: 'existing-unreadable' }; }
+      if (prevN > 0 && newN < prevN) { logDiag('shrink-blocked', prevN + '→' + newN); return { ok: false, reason: 'shrink-blocked', prevN: prevN, newN: newN }; }
+    }
+    let json; try { json = JSON.stringify(w); } catch (e) { return { ok: false, reason: 'stringify', error: String(e) }; }
+    try { localStorage.setItem(WORKS_KEY, json); } catch (e) {
+      const quota = /quota|exceeded/i.test(String(e && e.name) + ' ' + String(e && e.message));
+      logDiag('write-failed', (quota ? 'quota' : 'exception') + ' ' + String(e));
+      return { ok: false, reason: quota ? 'quota' : 'exception', error: String(e) };
+    }
+    // VÉRIFICATION : relire et comparer octet à octet, puis reparser.
+    let back; try { back = localStorage.getItem(WORKS_KEY); } catch (e) { return { ok: false, reason: 'readback-error' }; }
+    if (back !== json) { logDiag('readback-mismatch', 'len ' + (back ? back.length : 'null') + '≠' + json.length); return { ok: false, reason: 'readback-mismatch' }; }
+    let parsed; try { parsed = JSON.parse(back); } catch (e) { return { ok: false, reason: 'readback-unparseable' }; }
+    idbPut('works', json); // miroir best-effort (les chemins asynchrones l'attendent explicitement)
+    return { ok: true, bytes: json.length, count: Object.keys(parsed).length };
+  }
+
   async function saveWork() {
     NLApps.flushDbs(S.net);
     if (!Object.keys(S.net.devices).length) { if (!await uiConfirm('Le plan est vide. Enregistrer quand même ?')) return; }
     const def = 'Travail du ' + new Date().toLocaleString('fr-FR');
     const name = await uiPrompt('Nom de l’enregistrement :', def); if (name === null) return;
-    const nm = name.trim() || def; const works = loadWorks();
+    const nm = name.trim() || def;
+    const st = worksState();
+    if (st.state === 'corrupt' || st.state === 'read-error') {
+      // NE PAS écraser : on met de côté le brut existant avant toute écriture.
+      const bk = 'netlab.works.corrompu.' + Date.now();
+      try { localStorage.setItem(bk, localStorage.getItem(WORKS_KEY) || ''); } catch (_) {}
+      try { localStorage.removeItem(WORKS_KEY); } catch (_) {} // sûr : l'original est préservé sous bk
+      logDiag('corrupt-on-save', st.state + ' → copié ' + bk);
+      await uiAlert('Attention : les travaux déjà présents sont illisibles. Ils ont été copiés sous « ' + bk + '  » et ne seront pas détruits. Le nouvel enregistrement part d’une base saine.');
+    }
+    const works = st.state === 'ok' ? loadWorks() : {};
     if (works[nm] && !await uiConfirm('« ' + nm + ' » existe déjà. Le remplacer ?')) return;
     works[nm] = { ts: Date.now(), data: S.net.toJSON() };
-    if (storeWorks(works)) {$('#labName').textContent=nm;status('Travail enregistré : ' + nm);}
+    const r = storeWorks(works);
+    if (!r.ok) {
+      const msg = r.reason === 'quota' ? 'mémoire du navigateur pleine' : r.reason === 'shrink-blocked' ? 'écriture bloquée par la sécurité anti-perte' : r.reason === 'existing-unreadable' ? 'données existantes illisibles' : 'échec d’écriture (' + r.reason + ')';
+      await uiAlert('⚠ Enregistrement NON effectué : ' + msg + '.\nTon travail reste à l’écran : exporte-le tout de suite via Fichier → « Exporter un fichier .netlab » pour le mettre en sécurité dans l’app Fichiers.');
+      return;
+    }
+    // Relecture INDÉPENDANTE du contenu réel avant d’annoncer « enregistré ».
+    const v = loadWorks()[nm];
+    const nd = v && v.data && v.data.devices ? Object.keys(v.data.devices).length : -1;
+    if (v && nd === Object.keys(S.net.devices).length) {
+      await idbPut('works', localStorage.getItem(WORKS_KEY)); // miroir confirmé avant d'annoncer le succès
+      $('#labName').textContent = nm; status('Travail enregistré et vérifié ✓ : ' + nm); logDiag('save-ok', nm + ' (' + nd + ' équip.)');
+    } else {
+      await uiAlert('⚠ L’enregistrement n’a pas pu être confirmé à la relecture. N’éteins pas l’appareil : exporte un fichier .netlab (Fichier → Exporter) pour sécuriser ce travail.');
+      logDiag('verify-mismatch', nm + ' relu=' + nd + ' attendu=' + Object.keys(S.net.devices).length);
+    }
   }
+
+  // Export/Import de secours de TOUTES les sauvegardes (hors de l’appareil).
+  function exportAllWorks() {
+    const payload = { kind: 'netlab-sauvegardes', version: 1, exportedAt: new Date().toISOString(), works: loadWorks(), autosave: (function () { try { return JSON.parse(localStorage.getItem('netlab.autosave')); } catch (e) { return null; } })() };
+    const txt = JSON.stringify(payload, null, 1);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+    a.download = 'netlab-sauvegardes-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+    status('Toutes tes sauvegardes ont été exportées. Range le fichier dans l’app Fichiers (iCloud).');
+  }
+  async function importAllWorks(text) {
+    let p; try { p = JSON.parse(text); } catch (e) { await uiAlert('Fichier de sauvegarde illisible.'); return; }
+    const incoming = p && p.works && typeof p.works === 'object' ? p.works : (p && typeof p === 'object' && !p.kind ? p : null);
+    if (!incoming) { await uiAlert('Ce fichier ne contient pas de sauvegardes NetLab.'); return; }
+    const cur = loadWorks(); let add = 0;
+    for (const k of Object.keys(incoming)) { let nk = k; while (cur[nk] && JSON.stringify(cur[nk].data) !== JSON.stringify(incoming[k].data)) nk = nk + ' (importé)'; cur[nk] = incoming[k]; add++; }
+    const r = storeWorks(cur);
+    if (r.ok) { await idbPut('works', localStorage.getItem(WORKS_KEY)); status(add + ' sauvegarde(s) importée(s) et vérifiée(s).'); logDiag('import-ok', add); worksModal(); }
+    else { await uiAlert('Import impossible : ' + r.reason); }
+  }
+
+  // Diagnostic du stockage : dit précisément ce qui se passe (écriture / présence / lisibilité / persistance / récupération).
+  async function storageDiag() {
+    const rows = [];
+    // 1) Test d’écriture réel
+    let writeOk = false; try { const probe = 'netlab.diag.probe'; localStorage.setItem(probe, '1'); writeOk = localStorage.getItem(probe) === '1'; localStorage.removeItem(probe); } catch (e) { writeOk = false; }
+    rows.push(['Écriture dans ce navigateur', writeOk ? '✅ possible' : '❌ IMPOSSIBLE (mode privé ou stockage bloqué)']);
+    // 2) Travaux : présence + lisibilité
+    const st = worksState();
+    const stTxt = st.state === 'ok' ? '✅ ' + st.count + ' travail(aux), ' + st.bytes + ' octets' : st.state === 'absent' ? 'aucune donnée (normal si rien enregistré ici)' : st.state === 'corrupt' ? '❌ ILLISIBLE (corruption) — non écrasé, sauvegardé à part' : '❌ erreur de lecture';
+    rows.push(['« Mes travaux » (localStorage)', stTxt]);
+    // 3) Miroir IndexedDB
+    const idbRaw = await idbGet('works'); let idbTxt = '—'; try { if (idbRaw) { const o = JSON.parse(idbRaw); idbTxt = '✅ ' + Object.keys(o).length + ' travail(aux) en miroir'; } else idbTxt = 'vide'; } catch (e) { idbTxt = '❌ illisible'; }
+    rows.push(['Miroir de secours (IndexedDB)', idbTxt]);
+    // 4) Persistance entre lancements (le point clé sur iPhone)
+    let launch = {}; try { launch = JSON.parse(localStorage.getItem('netlab.diag.launch') || '{}'); } catch (e) {}
+    const stand = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    rows.push(['Mode d’affichage', stand ? 'depuis l’icône (standalone)' : 'onglet navigateur']);
+    rows.push(['Lancements comptés ici', (launch.count || 0) + (launch.count > 1 ? ' → le stockage PERSISTE entre les ouvertures ✅' : ' → 1er lancement de ce contexte (rouvre pour confirmer la persistance)')]);
+    if (launch.firstStandalone != null) rows.push(['Contexte du 1er lancement', launch.firstStandalone ? 'icône' : 'onglet']);
+    if (stand && launch.firstStandalone === false) rows.push(['⚠ Avertissement', 'Le 1er lancement était un ONGLET, celui-ci l’ICÔNE. Sur iPhone ces deux contextes peuvent avoir des stockages séparés : un travail enregistré dans l’onglet peut être invisible depuis l’icône.']);
+    // 5) Stockage durable
+    let persisted = '—'; try { if (navigator.storage && navigator.storage.persisted) persisted = (await navigator.storage.persisted()) ? 'oui ✅' : 'non (révocable par le système)'; } catch (e) {}
+    rows.push(['Stockage marqué « durable »', persisted]);
+    let quota = '—'; try { if (navigator.storage && navigator.storage.estimate) { const q = await navigator.storage.estimate(); quota = Math.round((q.usage || 0) / 1024) + ' Ko utilisés / ' + Math.round((q.quota || 0) / 1048576) + ' Mo'; } } catch (e) {}
+    rows.push(['Quota', quota]);
+    const diag = (function () { try { return JSON.parse(localStorage.getItem('netlab.diag') || '[]'); } catch (e) { return []; } });
+    const d = diag().slice(-8).reverse();
+    let html = '<table class="cfg">' + rows.map(r => `<tr><td style="white-space:nowrap"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('') + '</table>';
+    html += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">'
+      + '<button class="btn" data-dg="persist">Demander un stockage durable</button>'
+      + '<button class="btn" data-dg="export">Exporter toutes mes sauvegardes</button>'
+      + '<button data-dg="import">Importer une sauvegarde</button>'
+      + (idbRaw && st.state !== 'ok' ? '<button class="btn" data-dg="recover">Récupérer depuis le miroir</button>' : '')
+      + '</div>';
+    if (d.length) html += '<h4 style="margin:14px 0 4px">Journal récent</h4><div style="font:12px/1.5 monospace;color:var(--mut)">' + d.map(e => esc(new Date(e.t).toLocaleString('fr-FR') + ' · ' + e.kind + (e.detail ? ' · ' + e.detail : ''))).join('<br>') + '</div>';
+    html += '<p style="color:var(--mut);margin-top:12px">Pour ne jamais rien perdre : <b>Exporter toutes mes sauvegardes</b> range un fichier dans l’app Fichiers (iCloud). Tu pourras le réimporter sur n’importe quel appareil.</p>';
+    modal('Diagnostic du stockage', html);
+    $('#mBody').onclick = async e => {
+      const b = e.target.closest('button[data-dg]'); if (!b) return;
+      if (b.dataset.dg === 'persist') { try { const ok = navigator.storage && navigator.storage.persist && await navigator.storage.persist(); await uiAlert(ok ? 'Stockage durable accordé ✅' : 'Le navigateur n’a pas accordé le stockage durable (sur iPhone c’est souvent automatique pour une app ajoutée à l’écran d’accueil).'); } catch (_) { await uiAlert('Non disponible sur ce navigateur.'); } storageDiag(); }
+      if (b.dataset.dg === 'export') exportAllWorks();
+      if (b.dataset.dg === 'import') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.onchange = ev => { const f = ev.target.files[0]; if (f) f.text().then(importAllWorks); }; inp.click(); }
+      if (b.dataset.dg === 'recover') { try { const o = JSON.parse(idbRaw); const r = storeWorks(o, { deleting: true }); await uiAlert(r.ok ? 'Récupéré depuis le miroir ✅ (' + r.count + ' travail/aux).' : 'Échec : ' + r.reason); if (r.ok) worksModal(); } catch (_) { await uiAlert('Miroir illisible.'); } }
+    };
+  }
+
   function worksModal() {
+    const st = worksState();
     const works = loadWorks();
     const names = Object.keys(works).sort((a, b) => (works[b].ts || 0) - (works[a].ts || 0));
-    let html;
-    if (!names.length) html = '<p style="color:var(--mut)">Aucun travail enregistré pour l’instant. Construis ton labo, puis touche <b>Enregistrer</b> en haut.</p>';
-    else html = '<table class="cfg"><tr><th>Nom</th><th>Enregistré le</th><th></th></tr>' + names.map((n, i) => {
+    let html = '';
+    if (st.state === 'corrupt' || st.state === 'read-error') html += '<p style="color:#c0392b"><b>⚠ Les données enregistrées sont actuellement illisibles.</b> Elles n’ont pas été effacées. Ouvre le <b>Diagnostic</b> ci-dessous pour tenter une récupération depuis le miroir ou un fichier exporté.</p>';
+    if (!names.length) html += '<p style="color:var(--mut)">Aucun travail enregistré dans ce contexte. Construis ton labo puis touche <b>Enregistrer</b>. <br>Si tu avais des travaux, ouvre le <b>Diagnostic</b> : ils peuvent être dans un autre contexte (onglet vs icône) ou récupérables depuis le miroir.</p>';
+    else html += '<table class="cfg"><tr><th>Nom</th><th>Enregistré le</th><th></th></tr>' + names.map((n, i) => {
       const w = works[n]; const nd = w.data && w.data.devices ? Object.keys(w.data.devices).length : 0;
       const dt = w.ts ? new Date(w.ts).toLocaleString('fr-FR') : '';
       return `<tr data-wi="${i}"><td><b>${esc(n)}</b><br><small style="color:var(--mut)">${nd} équipement(s)</small></td><td style="font-size:12px;color:var(--mut)">${esc(dt)}</td><td><div class="row" style="gap:6px"><button class="btn" data-wa="load">Rappeler</button><button data-wa="del">Supprimer</button></div></td></tr>`;
     }).join('') + '</table>';
+    html += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button data-wa="diag">🔎 Diagnostic du stockage</button><button data-wa="exportAll">⤓ Exporter toutes mes sauvegardes</button></div>';
     modal('Mes travaux enregistrés', html);
     $('#mBody').onclick = e => {
       const b = e.target.closest('button[data-wa]'); if (!b) return;
-      const n = names[+b.closest('[data-wi]').dataset.wi];
+      if (b.dataset.wa === 'diag') { storageDiag(); return; }
+      if (b.dataset.wa === 'exportAll') { exportAllWorks(); return; }
+      const row = b.closest('[data-wi]'); if (!row) return;
+      const n = names[+row.dataset.wi];
       if (b.dataset.wa === 'load') { const w = loadWorks()[n]; if (w) { loadLab(JSON.parse(JSON.stringify(w.data))); closeModal(); status('Travail rappelé : ' + n); } }
-      if (b.dataset.wa === 'del') { uiConfirm('Supprimer l’enregistrement « ' + n + ' » ?').then(ok => { if (ok) { const all = loadWorks(); delete all[n]; storeWorks(all); worksModal(); } }); }
+      if (b.dataset.wa === 'del') { uiConfirm('Supprimer l’enregistrement « ' + n + ' » ?').then(ok => { if (ok) { const all = loadWorks(); delete all[n]; storeWorks(all, { deleting: true }); worksModal(); } }); }
     };
   }
   async function saveFile() {
@@ -1517,7 +1662,16 @@
     $$('[data-lab]').forEach(b => b.onclick = () => { closeModal(); $$('#labsMenu button')[+b.dataset.lab].click(); });
   };
 
-  S.ui={changed,loadLab,openWin,play,portMenu,confirm:uiConfirm,alert:uiAlert,prompt:uiPrompt};
+  S.ui={changed,loadLab,openWin,play,portMenu,confirm:uiConfirm,alert:uiAlert,prompt:uiPrompt,storageDiag};
+  // Marqueur de lancement : permet au Diagnostic de dire si le stockage persiste d'une ouverture à l'autre.
+  try {
+    const stand = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    let lk = {}; try { lk = JSON.parse(localStorage.getItem('netlab.diag.launch') || '{}'); } catch (e) {}
+    lk.count = (lk.count || 0) + 1;
+    if (lk.firstStandalone == null) lk.firstStandalone = !!stand;
+    lk.lastStandalone = !!stand; lk.last = Date.now();
+    localStorage.setItem('netlab.diag.launch', JSON.stringify(lk));
+  } catch (e) {}
   applyView(); setTimeout(() => { if (!Object.keys(S.net.devices).length) { const r = svg.getBoundingClientRect(); S.view = { x: r.width / 2, y: r.height / 2, k: 1 }; applyView(); } }, 0);
   setInterval(() => { for (const w of Object.values(S.wins)) if (w.ws) w.ws.refresh(); }, 1500);
 })();
