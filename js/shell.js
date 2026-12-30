@@ -79,7 +79,7 @@
   document.addEventListener('fullscreenchange',()=>fullscreen.setAttribute('aria-label',document.fullscreenElement?'Quitter le plein écran':'Plein écran'));
   let installEvent=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('#installNetLab').hidden=false;});$('#installNetLab').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('#installNetLab').hidden=true;}};
   // ---- Version visible + mécanisme de mise à jour ----
-  const NETLAB_VERSION = 'NetLab v1.8.0 · 2026-12-30';
+  const NETLAB_VERSION = 'NetLab v1.8.1 · 2026-12-30';
   (function () { const sb = $('#statusbar'); if (sb && !$('#nlVersion')) { const v = document.createElement('span'); v.id = 'nlVersion'; v.textContent = NETLAB_VERSION; v.title = 'Version de l’application'; v.style.cssText = 'margin:0 12px;color:var(--nl-mut,#6b7988);font-size:11px'; const sr = $('#stRight'); sb.insertBefore(v, sr || null); } })();
   function updateBanner() {
     if ($('#nlUpdate')) return;

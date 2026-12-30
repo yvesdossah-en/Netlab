@@ -970,9 +970,12 @@
       v.querySelector('.smgr-nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { view = b.dataset.v; render(); } };
       const bodyEl = v.querySelector('.smgr-body');
       bodyEl.onclick = e => {
-        const go = e.target.closest('[data-go]'); if (go) { view = go.dataset.go; return render(); }
-        const op = e.target.closest('[data-open]'); if (op) return openApp(d, op.dataset.open);
-        const ap = e.target.closest('[data-app]'); if (ap) return openApp(d, ap.dataset.app);
+        // On ne considère que les boutons DANS le corps du panneau : le conteneur shell « main »
+        // porte lui-même data-app (ligne openApp), donc un closest() non borné le capterait et
+        // rouvrirait l'app à chaque clic (ex. cocher un rôle) — c'était la cause du blocage.
+        const go = e.target.closest('[data-go]'); if (go && bodyEl.contains(go)) { view = go.dataset.go; return render(); }
+        const op = e.target.closest('[data-open]'); if (op && bodyEl.contains(op)) return openApp(d, op.dataset.open);
+        const ap = e.target.closest('[data-app]'); if (ap && bodyEl.contains(ap)) return openApp(d, ap.dataset.app);
       };
       if (view === 'add' && !opts.promote) {
         $('#rInst', bodyEl).onclick = () => {

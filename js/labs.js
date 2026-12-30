@@ -49,7 +49,7 @@
         const r = cisco(net, 'router', 0, -180, 'R-GW');
         api.run(r, ['enable', 'configure terminal', 'interface GigabitEthernet0/0', 'ip address 192.168.10.254 255.255.255.0', 'no shutdown', 'end']);
         C(net, r, 'GigabitEthernet0/0', sw, 'GigabitEthernet0/1');
-        const srv = host(net, 'server', 'ubuntusrv', 0, 150, 'SRV', ['192.168.10.1', '255.255.255.0', '192.168.10.254', '192.168.10.1']);
+        const srv = host(net, 'server', 'winsrv2025', 0, 150, 'SRV', ['192.168.10.1', '255.255.255.0', '192.168.10.254', '192.168.10.1']);
         srv.services.dhcp.installed = true; srv.services.dhcp.on = true;
         // PANNE VOLONTAIRE : le pool distribue un serveur DNS inexistant (192.168.10.9 au lieu de 192.168.10.1)
         srv.services.dhcp.pools = [{ name: 'LAN', gw: '192.168.10.254', dns: '192.168.10.9', start: '192.168.10.100', mask: '255.255.255.0', max: 50 }];
@@ -64,8 +64,8 @@
       guide: '<h3>Symptôme</h3><p>Les postes reçoivent une adresse par DHCP, mais <b>aucun nom ne se résout</b> (ex. <code>ping srv.lab</code> échoue alors que <code>ping 192.168.10.1</code> fonctionne).</p>' +
         '<h3>1 · Observe les paramètres obtenus</h3><p>Sur <b>PC-1</b> › Invite de commandes : <code>ipconfig /all</code>. Compare l’<b>adresse</b>, la <b>passerelle</b> et surtout le <b>serveur DNS</b> distribué avec la réalité du réseau (le DNS tourne sur <b>192.168.10.1</b>).</p>' +
         '<h3>2 · Vérifie l’échange, pas seulement le ping</h3><p>Teste <code>ping 192.168.10.254</code> (passerelle, doit réussir) puis <code>ping srv.lab</code> (doit échouer : « impossible de résoudre »). Le problème est donc la <b>résolution de noms</b>, pas la connectivité IP.</p>' +
-        '<h3>3 · Trouve la cause sur le serveur</h3><p>Ouvre <b>SRV</b> › onglet <b>Services</b> › <b>DHCP</b> : le pool distribue <b>DNS = 192.168.10.9</b>, une adresse <b>sans serveur DNS</b>. C’est la panne.</p>' +
-        '<h3>4 · Corrige et revérifie</h3><p>Mets le <b>serveur DNS du pool</b> à <b>192.168.10.1</b>. Sur chaque PC, <b>renouvelle le bail</b> (bouton Renouveler / <code>ipconfig /renew</code>), refais <code>ipconfig /all</code> (DNS = .1) puis <code>ping srv.lab</code> : la résolution doit réussir.</p>' +
+        '<h3>3 · Trouve la cause sur le serveur</h3><p>Ouvre <b>SRV</b> (Windows Server) et lance la <b>Console DHCP</b> (icône du bureau / barre des tâches, ou Gestionnaire de serveur). Dans l’étendue <b>LAN</b>, la colonne <b>Serveur DNS</b> vaut <b>192.168.10.9</b> — une adresse <b>sans serveur DNS</b>. C’est la panne.</p>' +
+        '<h3>4 · Corrige et revérifie</h3><p>Mets le champ <b>Serveur DNS</b> de l’étendue à <b>192.168.10.1</b>, puis <b>Enregistrer</b>. Sur chaque PC, <b>renouvelle le bail</b> (<code>ipconfig /renew</code>), refais <code>ipconfig /all</code> (DNS = .1) puis <code>ping srv.lab</code> : la résolution doit réussir.</p>' +
         '<p style="color:var(--mut)">Bonus : arrête le service DNS sur SRV (onglet Services) et observe la différence entre « serveur DNS injoignable » (délai) et « nom inconnu » (<code>ping nexistepas.lab</code>).</p>'
     },
 
@@ -110,14 +110,14 @@
         const r = cisco(net, 'router', 0, -180, 'R-GW');
         api.run(r, ['enable', 'configure terminal', 'interface GigabitEthernet0/0', 'ip address 192.168.20.254 255.255.255.0', 'no shutdown', 'end']);
         C(net, r, 'GigabitEthernet0/0', sw, 'GigabitEthernet0/1');
-        const srv = host(net, 'server', 'ubuntusrv', 0, 160, 'SRV', ['192.168.20.1', '255.255.255.0', '192.168.20.254', '192.168.20.1']);
+        const srv = host(net, 'server', 'winsrv2025', 0, 160, 'SRV', ['192.168.20.1', '255.255.255.0', '192.168.20.254', '192.168.20.1']);
         // DHCP : distribue bien le serveur DNS (.1) — le réseau fonctionne
         srv.services.dhcp.installed = true; srv.services.dhcp.on = true;
         srv.services.dhcp.pools = [{ name: 'LAN', gw: '192.168.20.254', dns: '192.168.20.1', start: '192.168.20.100', mask: '255.255.255.0', max: 50 }];
         // DNS actif, mais PANNE VOLONTAIRE : l'enregistrement « intranet.lab » MANQUE (srv.lab existe)
         srv.services.dns.installed = true; srv.services.dns.on = true;
         srv.services.dns.records = [{ name: 'srv.lab', type: 'A', ip: '192.168.20.1' }];
-        srv.apps.web = { running: true, kind: 'apache' }; // le service à atteindre : site intranet
+        srv.apps.web = { running: true, kind: 'iis' }; // le service à atteindre : site intranet (IIS)
         C(net, srv, srv.portOrder[0], sw, 'FastEthernet0/1');
         const pc = host(net, 'pc', 'win11', -250, 160, 'PC-1', 'dhcp');
         C(net, pc, 'FastEthernet0', sw, 'FastEthernet0/2');
@@ -126,8 +126,8 @@
       guide: '<h3>Symptôme</h3><p>Le poste atteint le serveur <b>par son adresse</b> (<code>ping 192.168.20.1</code> réussit) mais <b>pas par son nom</b> : <code>http://intranet.lab</code> et <code>ping intranet.lab</code> échouent. Le réseau fonctionne ; c’est la <b>résolution de noms</b> qui est en cause.</p>' +
         '<h3>1 · Confirme que l’IP marche, pas le nom</h3><p>Sur <b>PC-1</b> › Invite de commandes : <code>ping 192.168.20.1</code> (réussit) puis <code>ping intranet.lab</code> (« impossible de résoudre le nom d’hôte »).</p>' +
         '<h3>2 · Le serveur DNS est-il bien joignable et interrogé ?</h3><p><code>ipconfig /all</code> → le <b>serveur DNS</b> est <b>192.168.20.1</b> (distribué par DHCP). Teste <code>nslookup srv.lab</code> : il <b>répond</b> (le service DNS tourne). Donc le DNS marche, mais il ne connaît pas <b>intranet.lab</b>.</p>' +
-        '<h3>3 · Trouve la cause sur le serveur</h3><p>Ouvre <b>SRV</b> › onglet <b>Services</b> › <b>DNS</b> : la zone contient <code>srv.lab</code> mais <b>pas</b> <code>intranet.lab</code>. L’enregistrement <b>A manquant</b> est la panne.</p>' +
-        '<h3>4 · Corrige et accède au service</h3><p>Ajoute un enregistrement <b>A</b> : <code>intranet.lab → 192.168.20.1</code>. Sur <b>PC-1</b> : <code>nslookup intranet.lab</code> (résout vers .1), <code>ping intranet.lab</code> (répond), puis ouvre le navigateur sur <b>http://intranet.lab</b> : la page du site doit s’afficher — le service est accessible <b>par son nom</b>.</p>'
+        '<h3>3 · Trouve la cause sur le serveur</h3><p>Ouvre <b>SRV</b> (Windows Server) et lance le <b>Gestionnaire DNS</b> (icône du bureau / barre des tâches). La zone contient <code>srv.lab</code> mais <b>pas</b> <code>intranet.lab</code> : l’enregistrement <b>A manquant</b> est la panne.</p>' +
+        '<h3>4 · Corrige et accède au service</h3><p>Dans la ligne d’ajout, saisis <b>Nom</b> <code>intranet.lab</code>, <b>Type</b> <code>A</code>, <b>Valeur</b> <code>192.168.20.1</code>, puis <b>Ajouter</b>. Sur <b>PC-1</b> : <code>nslookup intranet.lab</code> (résout vers .1), <code>ping intranet.lab</code> (répond), puis ouvre le navigateur (<b>Microsoft Edge</b>) sur <b>http://intranet.lab</b> : la page du site (IIS) doit s’afficher — le service est accessible <b>par son nom</b>.</p>'
     },
 
     {
