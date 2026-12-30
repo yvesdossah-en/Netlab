@@ -1,15 +1,15 @@
 {
   "meta": {
-    "commit": "ee71deed9eea7f7f050ac855886ef891747ea4b7",
-    "commitShort": "ee71deed9e",
+    "commit": "53110b4fbffa8696a290b86acd52e58d4368e41e",
+    "commitShort": "53110b4fbf",
     "chromium": "Chromium 159.0.8154.112 (via Playwright 1.63.0)",
-    "date": "2026-12-30T12:30:10.750Z",
+    "date": "2026-12-30T12:40:00.728Z",
     "pageErrors": [],
     "counts": {
-      "passed": 119,
+      "passed": 132,
       "failed": 0,
       "skipped": 0,
-      "total": 119
+      "total": 132
     }
   },
   "results": [
@@ -526,6 +526,54 @@
       "pass": true
     },
     {
+      "suite": "Atelier DNS",
+      "name": "Réseau joignable par IP (ping 192.168.20.1)",
+      "exp": "reply",
+      "got": "reply",
+      "d": "pc=192.168.20.100",
+      "pass": true
+    },
+    {
+      "suite": "Atelier DNS",
+      "name": "Le DNS fonctionne pour un nom connu (srv.lab)",
+      "exp": "192.168.20.1",
+      "got": "192.168.20.1",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Atelier DNS",
+      "name": "Nom manquant → impossible à résoudre (NXDOMAIN)",
+      "exp": "nxdomain",
+      "got": "nxdomain",
+      "d": "serveur=192.168.20.1",
+      "pass": true
+    },
+    {
+      "suite": "Atelier DNS",
+      "name": "Accès au service par nom AVANT correction",
+      "exp": "nom non résolu",
+      "got": "nom non résolu",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Atelier DNS",
+      "name": "Nom résolu après ajout de l’enregistrement A",
+      "exp": "192.168.20.1",
+      "got": "192.168.20.1",
+      "d": "err=none",
+      "pass": true
+    },
+    {
+      "suite": "Atelier DNS",
+      "name": "Accès au service web (TCP 80) par son nom APRÈS correction",
+      "exp": "open",
+      "got": "open",
+      "d": "",
+      "pass": true
+    },
+    {
       "suite": "DHCPv6",
       "name": "Serveur : pool DHCPv6 enregistré (préfixe 2001:db8:1::/64)",
       "exp": "ok",
@@ -570,7 +618,7 @@
       "name": "Stateful : passerelle = lien-local du serveur (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::20a:14ff:fec0:ffdb",
+      "d": "gw6=fe80::2cd:b2ff:fe07:5796",
       "pass": true
     },
     {
@@ -594,7 +642,7 @@
       "name": "Stateless : adresse obtenue par SLAAC (pas par DHCPv6)",
       "exp": "oui",
       "got": "oui",
-      "d": "ip6=2001:db8:2:0:2f8:88ff:fe05:99da",
+      "d": "ip6=2001:db8:2:0:217:9fff:fe30:9b2a",
       "pass": true
     },
     {
@@ -618,7 +666,7 @@
       "name": "Stateless : l’adresse N’EST PAS modifiée par DHCPv6",
       "exp": "inchangée",
       "got": "inchangée",
-      "d": "2001:db8:2:0:2f8:88ff:fe05:99da",
+      "d": "2001:db8:2:0:217:9fff:fe30:9b2a",
       "pass": true
     },
     {
@@ -650,7 +698,7 @@
       "name": "Relais : passerelle = routeur-relais sur le lien (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::2aa:d3ff:fe7e:3283",
+      "d": "gw6=fe80::225:47ff:fe65:6d9d",
       "pass": true
     },
     {
@@ -662,19 +710,75 @@
       "pass": true
     },
     {
+      "suite": "DHCPv6 export + connectivité",
+      "name": "Export : interface cliente émet l’intention « ipv6 address dhcp »",
+      "exp": "oui",
+      "got": "oui",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 export + connectivité",
+      "name": "Export : l’adresse OBTENUE n’est PAS émise comme config statique",
+      "exp": "absente",
+      "got": "absente",
+      "d": "apprise=2001:db8:a::1000",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 export + connectivité",
+      "name": "Export : route par défaut STATIQUE présente",
+      "exp": "oui",
+      "got": "oui",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 export + connectivité",
+      "name": "Export serveur : définition de pool présente",
+      "exp": "oui",
+      "got": "oui",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 export + connectivité",
+      "name": "Export serveur : baux (adresses attribuées) ABSENTS de la config",
+      "exp": "absents",
+      "got": "absents",
+      "d": "bail=2001:db8:a::1000",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 export + connectivité",
+      "name": "Connectivité : passerelle sur le lien joignable (ping6)",
+      "exp": "reply",
+      "got": "reply",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 export + connectivité",
+      "name": "Connectivité : serveur central joignable via la route par défaut (ping6)",
+      "exp": "reply",
+      "got": "reply",
+      "d": "adresse via DHCPv6, route via RA/statique",
+      "pass": true
+    },
+    {
       "suite": "SLAAC (IPv6)",
       "name": "SLAAC : autoconfiguration réussie",
       "exp": "ok",
       "got": "ok",
-      "d": "ip6=2001:db8:a:0:2fe:3bff:fe28:49cf",
+      "d": "ip6=2001:db8:a:0:29e:d5ff:fea4:c813",
       "pass": true
     },
     {
       "suite": "SLAAC (IPv6)",
       "name": "SLAAC : adresse = préfixe annoncé + EUI-64",
-      "exp": "2001:db8:a:0:2fe:3bff:fe28:49cf",
-      "got": "2001:db8:a:0:2fe:3bff:fe28:49cf",
-      "d": "mac=00fe.3b28.49cf",
+      "exp": "2001:db8:a:0:29e:d5ff:fea4:c813",
+      "got": "2001:db8:a:0:29e:d5ff:fea4:c813",
+      "d": "mac=009e.d5a4.c813",
       "pass": true
     },
     {
@@ -690,7 +794,7 @@
       "name": "SLAAC : dans le préfixe 2001:db8:a::/64",
       "exp": "oui",
       "got": "oui",
-      "d": "2001:db8:a:0:2fe:3bff:fe28:49cf",
+      "d": "2001:db8:a:0:29e:d5ff:fea4:c813",
       "pass": true
     },
     {
@@ -698,7 +802,7 @@
       "name": "SLAAC : passerelle = lien-local du routeur (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::26c:f7ff:fe6f:9dc6",
+      "d": "gw6=fe80::211:9bff:fe73:a249",
       "pass": true
     },
     {
@@ -882,7 +986,7 @@
       "name": "Suivi d’état : corrélation src/dst/proto/id",
       "exp": "ok",
       "got": "ok",
-      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":341620372,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798633870657,\"hits\":2}",
+      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":96751454,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798634460625,\"hits\":2}",
       "pass": true
     },
     {

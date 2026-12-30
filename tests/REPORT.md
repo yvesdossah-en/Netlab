@@ -1,10 +1,10 @@
 # NetLab — rapport de tests
 
-- **Commit testé** : `ee71deed9e` (`ee71deed9eea7f7f050ac855886ef891747ea4b7`)
+- **Commit testé** : `53110b4fbf` (`53110b4fbffa8696a290b86acd52e58d4368e41e`)
 - **Navigateur** : Chromium 159.0.8154.112 (via Playwright 1.63.0)
-- **Date** : 2026-12-30T12:30:10.750Z
+- **Date** : 2026-12-30T12:40:00.728Z
 - **Erreurs JS console** : aucune
-- **Bilan** : 119 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 119
+- **Bilan** : 132 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 132
 
 > « Conforme à l'oracle » = le résultat observé égale le résultat attendu (réussite **ou** échec attendu). Ce n'est pas une preuve d'implémentation réelle ; voir COVERAGE.md pour le périmètre.
 
@@ -112,6 +112,17 @@
 | DNS : aucun serveur DNS configuré → erreur nodns | nodns | nodns | ✅ |
 | DNS : serveur arrêté → délai (timeout) | timeout | timeout | ✅ |
 
+## Atelier DNS
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Réseau joignable par IP (ping 192.168.20.1) <br><small>pc=192.168.20.100</small> | reply | reply | ✅ |
+| Le DNS fonctionne pour un nom connu (srv.lab) | 192.168.20.1 | 192.168.20.1 | ✅ |
+| Nom manquant → impossible à résoudre (NXDOMAIN) <br><small>serveur=192.168.20.1</small> | nxdomain | nxdomain | ✅ |
+| Accès au service par nom AVANT correction | nom non résolu | nom non résolu | ✅ |
+| Nom résolu après ajout de l’enregistrement A <br><small>err=none</small> | 192.168.20.1 | 192.168.20.1 | ✅ |
+| Accès au service web (TCP 80) par son nom APRÈS correction | open | open | ✅ |
+
 ## DHCPv6
 
 | Scénario | Attendu | Observé | Verdict |
@@ -126,28 +137,40 @@
 | Stateful : H1 obtient une adresse du préfixe 2001:db8:1::/64 <br><small>ip6=2001:db8:1::1000</small> | oui | oui | ✅ |
 | Stateful : option DNS transmise | 2001:db8:1::53 | 2001:db8:1::53 | ✅ |
 | Stateful : option domaine transmise | lab.local | lab.local | ✅ |
-| Stateful : passerelle = lien-local du serveur (fe80::) <br><small>gw6=fe80::20a:14ff:fec0:ffdb</small> | oui | oui | ✅ |
+| Stateful : passerelle = lien-local du serveur (fe80::) <br><small>gw6=fe80::2cd:b2ff:fe07:5796</small> | oui | oui | ✅ |
 | Stateful : deux clients → adresses distinctes <br><small>2001:db8:1::1000 / 2001:db8:1::1001</small> | oui | oui | ✅ |
 | Stateful : bail stable par MAC (même adresse au renouvellement) <br><small>2001:db8:1::1000 → 2001:db8:1::1000</small> | oui | oui | ✅ |
-| Stateless : adresse obtenue par SLAAC (pas par DHCPv6) <br><small>ip6=2001:db8:2:0:2f8:88ff:fe05:99da</small> | oui | oui | ✅ |
+| Stateless : adresse obtenue par SLAAC (pas par DHCPv6) <br><small>ip6=2001:db8:2:0:217:9fff:fe30:9b2a</small> | oui | oui | ✅ |
 | Stateless : information-request fournit le DNS | 2001:db8:2::53 | 2001:db8:2::53 | ✅ |
 | Stateless : information-request fournit le domaine | stateless.lab | stateless.lab | ✅ |
-| Stateless : l’adresse N’EST PAS modifiée par DHCPv6 <br><small>2001:db8:2:0:2f8:88ff:fe05:99da</small> | inchangée | inchangée | ✅ |
+| Stateless : l’adresse N’EST PAS modifiée par DHCPv6 <br><small>2001:db8:2:0:217:9fff:fe30:9b2a</small> | inchangée | inchangée | ✅ |
 | Relais : client servi par le serveur central (préfixe du lien 2001:db8:a::/64) <br><small>ip6=2001:db8:a::1000</small> | oui | oui | ✅ |
 | Relais : option DNS du serveur central | 2001:db8:a::53 | 2001:db8:a::53 | ✅ |
 | Relais : option domaine du serveur central | relay.lab | relay.lab | ✅ |
-| Relais : passerelle = routeur-relais sur le lien (fe80::) <br><small>gw6=fe80::2aa:d3ff:fe7e:3283</small> | oui | oui | ✅ |
+| Relais : passerelle = routeur-relais sur le lien (fe80::) <br><small>gw6=fe80::225:47ff:fe65:6d9d</small> | oui | oui | ✅ |
 | Relais retiré : client NON servi (aucun serveur joignable sur le lien) <br><small>ip6=vide</small> | non servi | non servi | ✅ |
+
+## DHCPv6 export + connectivité
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Export : interface cliente émet l’intention « ipv6 address dhcp » | oui | oui | ✅ |
+| Export : l’adresse OBTENUE n’est PAS émise comme config statique <br><small>apprise=2001:db8:a::1000</small> | absente | absente | ✅ |
+| Export : route par défaut STATIQUE présente | oui | oui | ✅ |
+| Export serveur : définition de pool présente | oui | oui | ✅ |
+| Export serveur : baux (adresses attribuées) ABSENTS de la config <br><small>bail=2001:db8:a::1000</small> | absents | absents | ✅ |
+| Connectivité : passerelle sur le lien joignable (ping6) | reply | reply | ✅ |
+| Connectivité : serveur central joignable via la route par défaut (ping6) <br><small>adresse via DHCPv6, route via RA/statique</small> | reply | reply | ✅ |
 
 ## SLAAC (IPv6)
 
 | Scénario | Attendu | Observé | Verdict |
 |---|---|---|---|
-| SLAAC : autoconfiguration réussie <br><small>ip6=2001:db8:a:0:2fe:3bff:fe28:49cf</small> | ok | ok | ✅ |
-| SLAAC : adresse = préfixe annoncé + EUI-64 <br><small>mac=00fe.3b28.49cf</small> | 2001:db8:a:0:2fe:3bff:fe28:49cf | 2001:db8:a:0:2fe:3bff:fe28:49cf | ✅ |
+| SLAAC : autoconfiguration réussie <br><small>ip6=2001:db8:a:0:29e:d5ff:fea4:c813</small> | ok | ok | ✅ |
+| SLAAC : adresse = préfixe annoncé + EUI-64 <br><small>mac=009e.d5a4.c813</small> | 2001:db8:a:0:29e:d5ff:fea4:c813 | 2001:db8:a:0:29e:d5ff:fea4:c813 | ✅ |
 | SLAAC : préfixe /64 appliqué | 64 | 64 | ✅ |
-| SLAAC : dans le préfixe 2001:db8:a::/64 <br><small>2001:db8:a:0:2fe:3bff:fe28:49cf</small> | oui | oui | ✅ |
-| SLAAC : passerelle = lien-local du routeur (fe80::) <br><small>gw6=fe80::26c:f7ff:fe6f:9dc6</small> | oui | oui | ✅ |
+| SLAAC : dans le préfixe 2001:db8:a::/64 <br><small>2001:db8:a:0:29e:d5ff:fea4:c813</small> | oui | oui | ✅ |
+| SLAAC : passerelle = lien-local du routeur (fe80::) <br><small>gw6=fe80::211:9bff:fe73:a249</small> | oui | oui | ✅ |
 | SLAAC : aucun routeur annonceur → pas d’adresse <br><small>ip6=(aucune)</small> | échec attendu | échec attendu | ✅ |
 
 ## Wi-Fi
@@ -190,7 +213,7 @@
 | WAN→LAN nouvelle connexion entrante refusée | échec | échec | ✅ |
 | LAN→DMZ refusé (pas de règle) | échec | échec | ✅ |
 | État directionnel : réponse autorisée, entrant inverse refusé | ok/échec | ok/échec | ✅ |
-| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":341620372,"from":"LAN","to":"WAN","until":1798633</small> | ok | ok | ✅ |
+| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":96751454,"from":"LAN","to":"WAN","until":17986344</small> | ok | ok | ✅ |
 | Expiration d’état : purge après délai <br><small>avant=1 après=0</small> | ok | ok | ✅ |
 | SELF : accès pare-feu refusé sans règle | échec | échec | ✅ |
 | SELF : accès pare-feu autorisé avec règle LAN→SELF | ok | ok | ✅ |
