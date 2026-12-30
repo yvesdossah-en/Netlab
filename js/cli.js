@@ -1117,10 +1117,14 @@
       if (d.domain) o.push('ip domain-name ' + d.domain);
       for (const [u, p] of Object.entries(d.users || {})) o.push(`username ${u} secret 5 $1$mERr$${btoa(p).replace(/=/g, '').slice(0, 10)}`);
       if (d.type === 'router') {
+        if (d.ipv6Routing) o.push('ipv6 unicast-routing', '!');
         for (const [a, b] of d.dhcpExcluded) o.push('ip dhcp excluded-address ' + a + (b !== a ? ' ' + b : ''));
         o.push('!');
         for (const [n, p] of Object.entries(d.dhcpPools)) {
           o.push('ip dhcp pool ' + n); if (p.net) o.push(` network ${p.net} ${p.mask}`); if (p.gw) o.push(' default-router ' + p.gw); if (p.dns) o.push(' dns-server ' + p.dns); if (p.domain) o.push(' domain-name ' + p.domain); o.push('!');
+        }
+        for (const [n, p] of Object.entries(d.dhcp6Pools || {})) {
+          o.push('ipv6 dhcp pool ' + n); if (p.prefix) o.push(` address prefix ${p.prefix}/${p.plen}`); if (p.dns) o.push(' dns-server ' + p.dns); if (p.domain) o.push(' domain-name ' + p.domain); o.push('!');
         }
       }
       if (d.ssh) o.push('ip ssh version 2', '!');
@@ -1152,6 +1156,13 @@
           if (P.aclIn) o.push(` ip access-group ${P.aclIn} in`);
           if (P.aclOut) o.push(` ip access-group ${P.aclOut} out`);
           if (P.ospfCost && P.ospfCost !== 1) o.push(' ip ospf cost ' + P.ospfCost);
+          if (P.ip6 || P.ip6dhcp || P.dhcp6server || P.relay6 || P.ndOther || P.ndManaged) o.push(' ipv6 enable');
+          if (P.ip6) o.push(` ipv6 address ${P.ip6}/${P.plen6}`);
+          if (P.ip6dhcp) o.push(' ipv6 address dhcp');
+          if (P.ndManaged) o.push(' ipv6 nd managed-config-flag');
+          if (P.ndOther) o.push(' ipv6 nd other-config-flag');
+          if (P.dhcp6server) o.push(' ipv6 dhcp server ' + P.dhcp6server);
+          if (P.relay6) o.push(' ipv6 dhcp relay destination ' + P.relay6);
           if(P.media==='serial')o.push(' clock rate '+(P.clockRate||0));else o.push(' duplex auto', ' speed auto');
         }
         if (P.shutdown) o.push(' shutdown');
@@ -1162,6 +1173,11 @@
             o.push('interface ' + k);
             if (S.vlan) o.push(` encapsulation dot1Q ${S.vlan}${S.native ? ' native' : ''}`);
             o.push(S.ip ? ` ip address ${S.ip} ${S.mask}` : ' no ip address');
+            if (S.ip6 || S.ip6dhcp || S.dhcp6server || S.relay6) o.push(' ipv6 enable');
+            if (S.ip6) o.push(` ipv6 address ${S.ip6}/${S.plen6}`);
+            if (S.ip6dhcp) o.push(' ipv6 address dhcp');
+            if (S.dhcp6server) o.push(' ipv6 dhcp server ' + S.dhcp6server);
+            if (S.relay6) o.push(' ipv6 dhcp relay destination ' + S.relay6);
             if (S.helper) o.push(' ip helper-address ' + S.helper);
             if(S.natRole)o.push(' ip nat '+S.natRole);
             if (S.aclIn) o.push(` ip access-group ${S.aclIn} in`);

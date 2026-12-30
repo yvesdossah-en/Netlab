@@ -56,7 +56,7 @@ Contrôleur Wi‑Fi (WLC — l'AP autonome est testé) · VoIP / CME · IoT (cap
 - **Vrais systèmes constructeurs** : NetLab est un **modèle pédagogique** ; aucun IOS/ASA/pfSense réel n'est exécuté. Les profils « ASA » / « pfSense » sont des étiquettes.
 - **Cryptographie réelle** : IPsec modélise l'**état** des SA et le **drop/encapsulation logique**, sans vrai échange IKE ni chiffrement.
 - **Capture PCAP** : **synthétique**. Encodés : ARP, IPv4 + ICMP (checksum calculé), UDP/TCP (en‑têtes, checksum L4 = 0). **Non encodés** : IPv6 et ND. Voir `EXPORTS.md`.
-- **Configs exportées** : style IOS **pédagogique**, non garanties compatibles avec un équipement réel. Voir `EXPORTS.md`.
+- **Configs exportées** : style IOS **pédagogique**, non garanties compatibles avec un équipement réel. `show running-config` émet désormais aussi le **bloc IPv6** (`ipv6 unicast-routing`, `ipv6 address …`, pools DHCPv6, `ipv6 dhcp server`, `ipv6 dhcp relay destination`, drapeaux `ipv6 nd`). Voir `EXPORTS.md`.
 - **Persistance** : états de pare‑feu, table PAT et journaux **non restaurés** au rechargement d'un `.netlab`.
 - **Sauvegardes (« Mes projets enregistrés »)** : le **parcours Enregistrer → fermer → rouvrir depuis l'icône** a été **confirmé sur un iPhone réel** de l'utilisateur (projet retrouvé, y compris un ancien projet). Ce constat vaut **pour ce parcours précis sur cet appareil** ; il n'est **pas généralisé** aux autres iOS/navigateurs, au mode onglet, à la mémoire saturée ni à l'éviction système. L'écriture est **vérifiée par relecture** avant d'annoncer « enregistré ✓ », avec garde anti‑écrasement, miroir IndexedDB, **Diagnostic** et **export de secours** (voir `IPHONE.md`).
 - **Mono‑poste** : pas de collaboration multi‑utilisateur.

@@ -70,6 +70,36 @@
     },
 
     {
+      name: 'Atelier · Panne DHCPv6 (relais) à diagnostiquer',
+      desc: 'Le client en « ipv6 address dhcp » n’obtient qu’un lien-local. Trouve pourquoi le relais échoue.',
+      build(net, api) {
+        const client = cisco(net, 'router', -260, 150, 'CLIENT');
+        const r = cisco(net, 'router', 0, 0, 'R-RELAIS');
+        const srv = cisco(net, 'router', 260, -40, 'SRV6');
+        const sw = cisco(net, 'switch', -130, 150, 'SW-A');
+        C(net, client, 'GigabitEthernet0/0', sw, 'FastEthernet0/1');
+        C(net, r, 'GigabitEthernet0/0', sw, 'FastEthernet0/2');
+        C(net, r, 'GigabitEthernet0/1', srv, 'GigabitEthernet0/0');
+        // Serveur central : pool pour le préfixe du lien client, prêt et joignable
+        api.run(srv, ['enable', 'configure terminal', 'ipv6 unicast-routing',
+          'ipv6 dhcp pool RELAYPOOL', 'address prefix 2001:db8:a::/64', 'dns-server 2001:db8:a::53', 'domain-name labo.lab', 'exit',
+          'interface GigabitEthernet0/0', 'ipv6 address 2001:db8:f::2/64', 'ipv6 enable', 'no shutdown', 'end']);
+        // Routeur-relais : PANNE VOLONTAIRE — destination de relais erronée (::9 au lieu de ::2)
+        api.run(r, ['enable', 'configure terminal', 'ipv6 unicast-routing',
+          'interface GigabitEthernet0/1', 'ipv6 address 2001:db8:f::1/64', 'ipv6 enable', 'no shutdown', 'exit',
+          'interface GigabitEthernet0/0', 'ipv6 address 2001:db8:a::1/64', 'ipv6 enable', 'no shutdown', 'ipv6 dhcp relay destination 2001:db8:f::9', 'end']);
+        // Client : demande une adresse par DHCPv6
+        api.run(client, ['enable', 'configure terminal', 'ipv6 unicast-routing', 'interface GigabitEthernet0/0', 'ipv6 enable', 'ipv6 address dhcp', 'no shutdown', 'end']);
+        note(net, -260, 250, 'Lien client : 2001:db8:a::/64\nServeur central SRV6 : 2001:db8:f::2\nSymptôme : CLIENT n’a qu’un lien-local');
+      },
+      guide: '<h3>Symptôme</h3><p>Le routeur <b>CLIENT</b> est en <code>ipv6 address dhcp</code> mais n’obtient <b>aucune adresse globale</b> : seul un lien-local (<code>FE80::</code>) apparaît. Aucun serveur DHCPv6 n’est sur son lien : il faut passer par un <b>relais</b>.</p>' +
+        '<h3>1 · Constate la panne</h3><p>Sur <b>CLIENT</b> › CLI : <code>show ipv6 interface brief</code>. L’interface g0/0 est <i>up</i> mais ne porte qu’une adresse <code>FE80::…</code> — pas de préfixe <code>2001:db8:a::</code>.</p>' +
+        '<h3>2 · Vérifie que le serveur est prêt</h3><p>Sur <b>SRV6</b> : <code>show ipv6 dhcp pool</code> → le pool <b>RELAYPOOL</b> sert bien <b>2001:db8:a::/64</b>. Teste la joignabilité depuis <b>R-RELAIS</b> : <code>ping ipv6 2001:db8:f::2</code> (doit réussir). Le serveur n’est donc pas en cause.</p>' +
+        '<h3>3 · Localise l’erreur sur le relais</h3><p>Sur <b>R-RELAIS</b> : <code>show running-config interface g0/0</code>. La ligne <code>ipv6 dhcp relay destination <b>2001:db8:f::9</b></code> pointe vers une <b>mauvaise adresse</b> (le serveur est en <b>::2</b>).</p>' +
+        '<h3>4 · Corrige et revérifie</h3><p>Sur <b>R-RELAIS</b> : <code>interface g0/0</code> / <code>no ipv6 dhcp relay destination 2001:db8:f::9</code> / <code>ipv6 dhcp relay destination 2001:db8:f::2</code> / <code>end</code>. Reviens sur <b>CLIENT</b> : <code>show ipv6 interface brief</code> → une adresse <b>2001:db8:a::…</b> doit apparaître. Le relais achemine désormais la demande vers le bon serveur.</p>'
+    },
+
+    {
       name: '1 · Premier réseau local', desc: 'Deux PC Windows 11 et un switch. Idéal pour découvrir ping, ipconfig et la table MAC.',
       build(net, api) {
         const sw = cisco(net, 'switch', 0, 0, 'SW1');
