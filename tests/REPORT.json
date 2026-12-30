@@ -1,15 +1,15 @@
 {
   "meta": {
-    "commit": "1c4a09f891fe154d5b34124f4231693f6b763759",
-    "commitShort": "1c4a09f891",
+    "commit": "89caf0b416fd98f543f56fbd4d8df44b0d1a278b",
+    "commitShort": "89caf0b416",
     "chromium": "Chromium 159.0.8154.112 (via Playwright 1.63.0)",
-    "date": "2026-12-30T10:45:11.708Z",
+    "date": "2026-12-30T10:54:59.540Z",
     "pageErrors": [],
     "counts": {
-      "passed": 74,
+      "passed": 78,
       "failed": 0,
       "skipped": 0,
-      "total": 74
+      "total": 78
     }
   },
   "results": [
@@ -554,7 +554,7 @@
       "name": "Suivi d’état : corrélation src/dst/proto/id",
       "exp": "ok",
       "got": "ok",
-      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":542121081,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798627571578,\"hits\":2}",
+      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":377148655,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798628159432,\"hits\":2}",
       "pass": true
     },
     {
@@ -602,6 +602,38 @@
       "name": "Règle WAN→DMZ ICMPv6 → PUBLIC→WEB autorisé",
       "exp": "ok",
       "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "RA (134) multicast ff02::1 → exempté (portée lien)",
+      "exp": "exempté",
+      "got": "exempté",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Redirect (137) link-local fe80 → exempté (portée lien)",
+      "exp": "exempté",
+      "got": "exempté",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Multicast ff02 (echo) → exempté (non routé entre zones)",
+      "exp": "exempté",
+      "got": "exempté",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "RA (134) portée GLOBALE (anormal) → FILTRÉ (pas d’exception trop large)",
+      "exp": "filtré",
+      "got": "filtré",
       "d": "",
       "pass": true
     }

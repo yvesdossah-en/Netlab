@@ -1,10 +1,10 @@
 # NetLab — rapport de tests
 
-- **Commit testé** : `1c4a09f891` (`1c4a09f891fe154d5b34124f4231693f6b763759`)
+- **Commit testé** : `89caf0b416` (`89caf0b416fd98f543f56fbd4d8df44b0d1a278b`)
 - **Navigateur** : Chromium 159.0.8154.112 (via Playwright 1.63.0)
-- **Date** : 2026-12-30T10:45:11.708Z
+- **Date** : 2026-12-30T10:54:59.540Z
 - **Erreurs JS console** : aucune
-- **Bilan** : 74 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 74
+- **Bilan** : 78 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 78
 
 > « Conforme à l'oracle » = le résultat observé égale le résultat attendu (réussite **ou** échec attendu). Ce n'est pas une preuve d'implémentation réelle ; voir COVERAGE.md pour le périmètre.
 
@@ -134,11 +134,15 @@
 | WAN→LAN nouvelle connexion entrante refusée | échec | échec | ✅ |
 | LAN→DMZ refusé (pas de règle) | échec | échec | ✅ |
 | État directionnel : réponse autorisée, entrant inverse refusé | ok/échec | ok/échec | ✅ |
-| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":542121081,"from":"LAN","to":"WAN","until":1798627</small> | ok | ok | ✅ |
+| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":377148655,"from":"LAN","to":"WAN","until":1798628</small> | ok | ok | ✅ |
 | Expiration d’état : purge après délai <br><small>avant=1 après=0</small> | ok | ok | ✅ |
 | SELF : accès pare-feu refusé sans règle | échec | échec | ✅ |
 | SELF : accès pare-feu autorisé avec règle LAN→SELF | ok | ok | ✅ |
 | Link-local (fe80::) non routé entre zones | échec | échec | ✅ |
 | Mode block : tout IPv6 jeté (défaut sûr) | échec | échec | ✅ |
 | Règle WAN→DMZ ICMPv6 → PUBLIC→WEB autorisé | ok | ok | ✅ |
+| RA (134) multicast ff02::1 → exempté (portée lien) | exempté | exempté | ✅ |
+| Redirect (137) link-local fe80 → exempté (portée lien) | exempté | exempté | ✅ |
+| Multicast ff02 (echo) → exempté (non routé entre zones) | exempté | exempté | ✅ |
+| RA (134) portée GLOBALE (anormal) → FILTRÉ (pas d’exception trop large) | filtré | filtré | ✅ |
 
