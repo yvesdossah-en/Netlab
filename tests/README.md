@@ -48,3 +48,11 @@ Chaque exécution enregistre le **commit testé** et la **version du navigateur*
 
 ## Ajouter une suite
 Créer `tests/<nom>.mjs` exportant `export default async function (page) { … return résultats }`, chaque résultat étant `{ suite, name, exp, got, pass }`, puis l'ajouter à la liste par défaut de `run.mjs` (ou la passer en argument).
+
+## Tests d’interface (parcours utilisateur réels)
+
+Séparés des tests moteur. Ils pilotent l’app par des **taps réels** en émulation tactile iPhone (le guide se ferme par son bouton ✕, aucune manipulation du DOM, aucun clic forcé) :
+
+    PW=/chemin/playwright/index.js CHROME=/usr/bin/google-chrome node tests/ui-run.mjs
+
+Couverture : fermeture du guide + non-blocage du modal, atelier DHCP (Console DHCP), atelier DNS (Gestionnaire DNS + renouvellement DHCP client + réponse web IIS par le nom), assistant « Ajouter des rôles » (sélection multiple puis installation).

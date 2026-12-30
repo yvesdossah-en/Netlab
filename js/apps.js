@@ -296,7 +296,9 @@
       return { title: 'PHP 8.3.6 - phpinfo()', html: `<div class="phpinfo"><h1>PHP Version 8.3.6</h1><table>${[['System', 'Linux ' + srv.name + ' x86_64'], ['Server API', 'Apache 2.0 Handler'], ['Loaded Configuration File', '/etc/php/8.3/apache2/php.ini'], ['memory_limit', '128M'], ['upload_max_filesize', '2M'], ['mysqli', a.mysql ? 'enabled' : 'disabled'], ['pdo_mysql', a.mysql ? 'enabled' : 'disabled'], ['Server', 'SERVER_ADDR ' + srv.ip]].map(([k, v]) => `<tr><td class="k">${k}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>` };
     }
     // static
-    const win = srv.os && srv.os.family === 'win';
+    // Page par défaut selon le logiciel web réellement en place (IIS vs Apache) ; repli sur la famille d'OS.
+    const osFamWin = srv.os && G.NLOS && G.NLOS.OS[srv.os.id] && G.NLOS.OS[srv.os.id].family === 'win';
+    const win = a.web ? a.web.kind === 'iis' : osFamWin;
     const file = srv.fs['/var/www/html' + (path === '/' ? '/index.html' : path)] || srv.fs['C:\\inetpub\\wwwroot' + (path === '/' ? '\\iisstart.htm' : path.replace(/\//g, '\\'))];
     if (file) return { title: (file.match(/<title>([^<]*)/i) || file.match(/<h1>([^<]*)/i) || [0, srv.name])[1], html: `<div class="userpage">${file}</div>` };
     if (path === '/' && win) return { title: 'IIS Windows Server', html: '<div class="iis"><div class="iislogo">Internet Information Services</div><p>Bienvenue — le rôle Serveur Web (IIS) fonctionne sur ' + esc(srv.name) + '.</p></div>' };
