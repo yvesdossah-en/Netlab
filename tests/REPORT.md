@@ -1,0 +1,112 @@
+# NetLab — rapport de tests
+
+- **Commit testé** : `8c67e6bb7d` (`8c67e6bb7d99b84a52d1e187344501c1c182311f`)
+- **Navigateur** : Chromium 159.0.8154.112 (via Playwright 1.63.0)
+- **Date** : 2026-12-30T10:27:24.167Z
+- **Erreurs JS console** : aucune
+- **Bilan** : 62 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 62
+
+> « Conforme à l'oracle » = le résultat observé égale le résultat attendu (réussite **ou** échec attendu). Ce n'est pas une preuve d'implémentation réelle ; voir COVERAGE.md pour le périmètre.
+
+## Cœur L2/L3 IPv4
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| LAN même /24 (A→B) | ok | ok | ✅ |
+| Sous-réseaux différents sans passerelle (échec attendu) | échec | échec | ✅ |
+| Isolation VLAN même /24 sans routeur (échec attendu) | échec | échec | ✅ |
+| Routage inter-VLAN (dot1Q, VLAN10→VLAN20) | ok | ok | ✅ |
+
+## Routage
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| OSPF : route vers 10.3.0.0/24 installée (code O) <br><small>code=O nh=172.16.12.2</small> | ok | ok | ✅ |
+| OSPF : prochain saut = 172.16.12.2 (R2) <br><small>nh=172.16.12.2</small> | ok | ok | ✅ |
+| OSPF : R1→LAN R3 joignable | ok | ok | ✅ |
+| OSPF : route retirée après panne du lien | retirée | retirée | ✅ |
+| OSPF : R1→LAN R3 injoignable après panne | échec | échec | ✅ |
+| EIGRP : route vers 10.3.0.0/24 installée (code D) <br><small>code=D nh=172.16.12.2</small> | ok | ok | ✅ |
+| EIGRP : prochain saut = 172.16.12.2 (R2) <br><small>nh=172.16.12.2</small> | ok | ok | ✅ |
+| EIGRP : R1→LAN R3 joignable | ok | ok | ✅ |
+| EIGRP : route retirée après panne du lien | retirée | retirée | ✅ |
+| EIGRP : R1→LAN R3 injoignable après panne | échec | échec | ✅ |
+| BGP : route 10.2.0.0/24 installée (code B) <br><small>code=B nh=192.0.2.2</small> | ok | ok | ✅ |
+| BGP : R1→LAN R2 joignable | ok | ok | ✅ |
+| OSPFv3 : R1→LAN R3 (2001:db8:c::1) joignable | ok | ok | ✅ |
+| GRE : tunnel R1→R2 (10.255.0.2) joignable | ok | ok | ✅ |
+
+## HSRP
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Rôle actif : R1 (priorité 110) détient le VIP <br><small>R1=true R2=false</small> | ok | ok | ✅ |
+| Continuité : A→B via la passerelle virtuelle | ok | ok | ✅ |
+| Bascule : R2 reprend le VIP après panne de R1 | ok | ok | ✅ |
+| Bascule : A→B maintenu via R2 | ok | ok | ✅ |
+| Retour (preempt) : R1 reprend le rôle actif après rétablissement <br><small>R1=true</small> | ok | ok | ✅ |
+| Retour : A→B toujours fonctionnel | ok | ok | ✅ |
+
+## ACL IPv4
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Ordre : deny avant permit → bloqué | échec | échec | ✅ |
+| Ordre : permit avant deny → autorisé | ok | ok | ✅ |
+| Protocole : deny icmp → ping bloqué | échec | échec | ✅ |
+| Protocole : deny tcp → ping (icmp) autorisé | ok | ok | ✅ |
+| Port : deny tcp eq 80 → port 80 bloqué | fermé | fermé | ✅ |
+| Port : deny tcp eq 80 → port 22 ouvert | ouvert | ouvert | ✅ |
+| Contrôle : sans ACL → ping autorisé | ok | ok | ✅ |
+| Direction : deny appliqué en sortie (out) → bloqué | échec | échec | ✅ |
+
+## DHCP IPv4
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Attribution : le client reçoit une IP du pool <br><small>C1=192.168.50.1</small> | ok | ok | ✅ |
+| Pas de collision avec le routeur (.254) <br><small>C1=192.168.50.1 C2=192.168.50.2 routeur=192.168.50.254</small> | ok | ok | ✅ |
+| Deux clients → adresses distinctes (pas de doublon) <br><small>192.168.50.1 / 192.168.50.2</small> | ok | ok | ✅ |
+| Exclusion .1–.10 respectée (1re adresse ≥ .11) <br><small>C1=192.168.50.11</small> | ok | ok | ✅ |
+| Masque et passerelle fournis au client <br><small>mask=255.255.255.0 gw=192.168.50.254</small> | ok | ok | ✅ |
+
+## IPsec (simulé)
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| SA montée (clés OK, crypto map réciproque) <br><small>state=QM_IDLE</small> | up | up | ✅ |
+| ESP : encapsulation effective quand SA active (encaps>0) <br><small>encaps=1</small> | ok | ok | ✅ |
+| Trafic protégé PC1→PC2 : OK quand SA active | ok | ok | ✅ |
+| Deux sens : PC2→PC1 également OK | ok | ok | ✅ |
+| Clés non concordantes → SA DOWN <br><small>raison=clés pré-partagées non concordantes</small> | down | down | ✅ |
+| Raison correcte (clés) | ok | ok | ✅ |
+| Trafic protégé PC1→PC2 bloqué quand SA inactive (pas de clair) | échec | échec | ✅ |
+| Hors ACL crypto (PC1→203.0.113.2) : routé normalement malgré SA inactive | ok | ok | ✅ |
+| Panne d’un tunnel établi : trafic protégé retombe | ok/échec | ok/échec | ✅ |
+
+## Pare-feu IPv4
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| CLIENT(LAN)→PUBLIC(WAN) autorisé (règle par défaut + PAT) | ok | ok | ✅ |
+| PUBLIC(WAN)→CLIENT(LAN) refusé | échec | échec | ✅ |
+| CLIENT(LAN)→WEB(DMZ) refusé (pas de règle) | échec | échec | ✅ |
+| Règle WAN→DMZ tcp/80 : HTTP PUBLIC→WEB ouvert | ouvert | ouvert | ✅ |
+| Règle WAN→DMZ tcp/80 : SSH (22) reste refusé | fermé | fermé | ✅ |
+
+## Pare-feu IPv6
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| LAN→WAN autorisé (règle) + ND fonctionnel en mode filter | ok | ok | ✅ |
+| WAN→LAN nouvelle connexion entrante refusée | échec | échec | ✅ |
+| LAN→DMZ refusé (pas de règle) | échec | échec | ✅ |
+| État directionnel : réponse autorisée, entrant inverse refusé | ok/échec | ok/échec | ✅ |
+| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":850045610,"from":"LAN","to":"WAN","until":1798626</small> | ok | ok | ✅ |
+| Expiration d’état : purge après délai <br><small>avant=1 après=0</small> | ok | ok | ✅ |
+| SELF : accès pare-feu refusé sans règle | échec | échec | ✅ |
+| SELF : accès pare-feu autorisé avec règle LAN→SELF | ok | ok | ✅ |
+| Link-local (fe80::) non routé entre zones | échec | échec | ✅ |
+| Mode block : tout IPv6 jeté (défaut sûr) | échec | échec | ✅ |
+| Règle WAN→DMZ ICMPv6 → PUBLIC→WEB autorisé | ok | ok | ✅ |
+
