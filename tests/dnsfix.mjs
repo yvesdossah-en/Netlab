@@ -3,8 +3,8 @@
 // après ajout de l'enregistrement A, le nom résout vers la bonne IP et le service web (TCP 80) est accessible.
 export const name = 'Atelier DNS (résolution + accès au service)';
 export default async function (pg) {
-  const raw = await pg.evaluate(() => {
-    const NL = window.NL, out = [];
+  const raw = await pg.evaluate(async () => {
+    const NL = window.NL, NLApps = window.NLApps, out = [];
     const conv = n => { for (let i = 0; i < 8; i++) n.recompute(); };
     const P = (name, exp, got, d) => out.push({ name, exp, got, d: d || '' });
 
@@ -30,8 +30,8 @@ export default async function (pg) {
     P('Le DNS fonctionne pour un nom connu (srv.lab)', '192.168.20.1', n.resolve(pc.id, 'srv.lab').ip || '(aucun)', '');
     const nx = n.resolve(pc.id, 'intranet.lab');
     P('Nom manquant → impossible à résoudre (NXDOMAIN)', 'nxdomain', nx.err || ('résolu ' + nx.ip), 'serveur=' + (nx.server || '∅'));
-    const svcBefore = (function () { const rr = n.resolve(pc.id, 'intranet.lab'); if (!rr.ip) return 'nom non résolu'; return n.tcpConnect(pc.id, rr.ip, 80).status; })();
-    P('Accès au service par nom AVANT correction', 'nom non résolu', svcBefore, '');
+    const httpBefore = await NLApps.http(n, pc, 'http://intranet.lab');
+    P('Requête HTTP par nom AVANT correction → nom non résolu', 'nom non résolu', /Serveur introuvable/.test(httpBefore.title) ? 'nom non résolu' : httpBefore.title, 'code navigateur NXDOMAIN');
 
     // ---- CORRECTION : ajout de l'enregistrement A ----
     srv.services.dns.records.push({ name: 'intranet.lab', type: 'A', ip: '192.168.20.1' }); conv(n);
@@ -39,8 +39,11 @@ export default async function (pg) {
     // ---- APRÈS correction ----
     const ok = n.resolve(pc.id, 'intranet.lab');
     P('Nom résolu après ajout de l’enregistrement A', '192.168.20.1', ok.ip || '(aucun)', 'err=' + (ok.err || 'none'));
-    const svcAfter = ok.ip ? n.tcpConnect(pc.id, ok.ip, 80).status : 'nom non résolu';
-    P('Accès au service web (TCP 80) par son nom APRÈS correction', 'open', svcAfter, '');
+    // Deux niveaux distincts : (a) le port TCP 80 est ouvert (socket joignable) ; (b) une réponse HTTP est réellement servie.
+    const sock = ok.ip ? n.tcpConnect(pc.id, ok.ip, 80).status : 'nom non résolu';
+    P('Accès réseau : port TCP 80 ouvert (socket, ≠ réponse applicative)', 'open', sock, 'ip=' + (ok.ip || '∅'));
+    const httpAfter = await NLApps.http(n, pc, 'http://intranet.lab');
+    P('Réponse HTTP EFFECTIVE reçue via le nom (page « It works! »)', 'oui', /It works!/.test(httpAfter.html || '') ? 'oui' : 'non', 'title=' + (httpAfter.title || '∅'));
 
     return out;
   });

@@ -32,9 +32,11 @@ export default async function (pg) {
 
     // ---- Connectivité après attribution ----
     const onlink = n.ping6(cl.id, '2001:db8:a::1');
-    P('Connectivité : passerelle sur le lien joignable (ping6)', 'reply', onlink.status, '');
+    P('Connectivité : passerelle on-link joignable (ping6, sans route par défaut)', 'reply', onlink.status, '');
     const e2e = n.ping6(cl.id, '2001:db8:f::2');
-    P('Connectivité : serveur central joignable via la route par défaut (ping6)', 'reply', e2e.status, 'adresse via DHCPv6, route via RA/statique');
+    // La route par défaut utilisée ici est CONFIGURÉE STATIQUEMENT (ipv6 route ::/0 2001:db8:a::1) ;
+    // elle n'est PAS apprise par RA dans ce scénario (RA-learned non exercé par le harnais).
+    P('Connectivité : serveur central joignable via la route par défaut STATIQUE (ping6)', 'reply', e2e.status, 'adresse=DHCPv6 ; route par défaut=STATIQUE (ipv6 route ::/0), non RA');
 
     return out;
   });
