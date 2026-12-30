@@ -78,6 +78,22 @@
   const fullscreen=$('#fullscreenNetLab');fullscreen.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('#stLeft').textContent='Le plein écran n’est pas disponible dans ce navigateur.';}};
   document.addEventListener('fullscreenchange',()=>fullscreen.setAttribute('aria-label',document.fullscreenElement?'Quitter le plein écran':'Plein écran'));
   let installEvent=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('#installNetLab').hidden=false;});$('#installNetLab').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('#installNetLab').hidden=true;}};
-  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  // ---- Version visible + mécanisme de mise à jour ----
+  const NETLAB_VERSION = 'NetLab v1.2.0 · 2026-12-30';
+  (function () { const sb = $('#statusbar'); if (sb && !$('#nlVersion')) { const v = document.createElement('span'); v.id = 'nlVersion'; v.textContent = NETLAB_VERSION; v.title = 'Version de l’application'; v.style.cssText = 'margin:0 12px;color:var(--nl-mut,#6b7988);font-size:11px'; const sr = $('#stRight'); sb.insertBefore(v, sr || null); } })();
+  function updateBanner() {
+    if ($('#nlUpdate')) return;
+    const d = document.createElement('div'); d.id = 'nlUpdate';
+    d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#13343f;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(20,35,55,.35);font-size:13px;display:flex;gap:12px;align-items:center';
+    d.innerHTML = '<span>Nouvelle version de NetLab disponible.</span>';
+    const btn = document.createElement('button'); btn.textContent = 'Recharger'; btn.style.cssText = 'background:#13a085;color:#fff;border:0;border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit'; btn.onclick = () => location.reload();
+    d.appendChild(btn); document.body.appendChild(d);
+  }
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => { const w = reg.installing; if (!w) return; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) updateBanner(); }); });
+    }).catch(() => { });
+    let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded) return; reloaded = true; location.reload(); });
+  }
 
 })();

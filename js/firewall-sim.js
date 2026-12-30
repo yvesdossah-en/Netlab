@@ -55,9 +55,12 @@ const l3=P.l3Handle;P.l3Handle=function(d,i,frame){
  const f=config(d);
  if(f?.enabled&&(frame.type==='ip6'||frame.type==='nd')){
   if((f.ipv6||'block')!=='filter'){log(this,d,frame.payload||{proto:'icmp6'},'deny','IPv6 non pris en charge (mode block)',zone(d,i.key),'—');return;}
-  if(frame.type==='nd')return l3.call(this,d,i,frame); // découverte de voisins : toujours permise
-  const pkt=frame.payload||{};const ll=s=>String(s||'').toLowerCase().startsWith('fe80');
-  if(ll(pkt.src)||ll(pkt.dst)||(pkt.proto==='icmp6'&&pkt.icmp6&&pkt.icmp6.type>=133&&pkt.icmp6.type<=137))return l3.call(this,d,i,frame); // link-local / ND ICMPv6
+  if(frame.type==='nd')return l3.call(this,d,i,frame); // découverte de voisins (trames ND) : locales, jamais routées
+  const pkt=frame.payload||{};const llScope=s=>{s=String(s||'').toLowerCase();return s.startsWith('fe80')||s.startsWith('ff02');};
+  const isNDP=pkt.proto==='icmp6'&&pkt.icmp6&&pkt.icmp6.type>=133&&pkt.icmp6.type<=137; // RS/RA/NS/NA/redirect
+  // Exemptés UNIQUEMENT : messages ND (133-137) et destination à portée lien (unicast fe80 ou multicast ff02).
+  // Ni l'écho ICMPv6 (128/129), ni une source link-local vers une destination globale ne contournent le filtrage.
+  if(isNDP||llScope(pkt.dst))return l3.call(this,d,i,frame);
   let to;if(this.ownsIP6(d,pkt.dst))to='SELF';else{const r=this.lookup6(d,pkt.dst);to=r&&r.iface?zone(d,r.iface.key):'UNASSIGNED';}
   if(!permit6(this,d,i.key,pkt,to))return; // refusé : trame jetée
   remember6(d,pkt,zone(d,i.key),to);

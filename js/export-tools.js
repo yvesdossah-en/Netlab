@@ -60,8 +60,11 @@
   const TCPFLAG = { SYN: 0x02, 'SYN-ACK': 0x12, SYNACK: 0x12, ACK: 0x10, FIN: 0x01, RST: 0x04, PSH: 0x18 };
   function tcp(p) { const sp = p.sport || 0, dp = p.dport || 0, fl = TCPFLAG[p.data && p.data.op] || 0x02; return [sp >> 8, sp & 0xff, dp >> 8, dp & 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0x50, fl, 0x10, 0, 0, 0, 0, 0]; }
 
-  // écrit une trame (Ethernet + ARP|IPv4) ; renvoie false si non encodable
+  // écrit une trame (Ethernet II + ARP, ou + IPv4/ICMP·UDP·TCP) ; renvoie null si non encodable.
+  // PROTOCOLES ENCODÉS : ARP ; IPv4 avec ICMP (checksum calculé), UDP et TCP (en-têtes, checksum L4 = 0).
+  // NON ENCODÉS (ignorés) : IPv6 et ND (type 'ip6'/'nd'). Les charges DHCP/DNS sont rendues au niveau UDP (ports), sans les options détaillées.
   function frameBytes(f) {
+    if (!f || f.type === 'ip6' || f.type === 'nd') return null; // IPv6/ND non encodés (évite toute corruption)
     const b = [];
     const push = a => { for (const x of a) b.push(x & 0xff); };
     const macA = s => { const o = String(s || '0').split(':'); return [0, 1, 2, 3, 4, 5].map(i => parseInt(o[i] || '0', 16) || 0); };
@@ -73,7 +76,7 @@
       push([0, 1, 0x08, 0, 6, 4, 0, a.op === 'reply' ? 2 : 1]);
       push(macA(a.sha)); push(ipArr(a.spa)); push(macA(a.tha)); push(ipArr(a.tpa));
     } else {
-      const p = f.payload; if (!p) return null;
+      const p = f.payload; if (!p || !p.src || String(p.src).includes(':')) return null; // garde IPv4 uniquement
       let l4 = p.proto === 'icmp' ? icmp(p) : p.proto === 'udp' ? udp(p) : p.proto === 'tcp' ? tcp(p) : icmp(p);
       push([0x08, 0x00]); push(ipv4(p.src, p.dst, PROTO[p.proto] || 1, l4.length, p.ttl || 64)); push(l4);
     }
@@ -86,15 +89,15 @@
     reset();
     // en-tête global pcap (little-endian, DLT_EN10MB=1)
     u32le(0xa1b2c3d4); u16le(2); u16le(4); u32le(0); u32le(0); u32le(65535); u32le(1);
-    const base = Math.floor(Date.now() / 1000); let usec = 0, n = 0;
+    const base = Math.floor(Date.now() / 1000); let usec = 0, n = 0, skipped = 0;
     for (const r of caps) {
-      const fb = frameBytes(r.frame); if (!fb) continue;
+      const fb = frameBytes(r.frame); if (!fb) { skipped++; continue; }
       usec += 731; let sec = base + Math.floor(usec / 1e6), us = usec % 1e6;
       u32le(sec); u32le(us); u32le(fb.length); u32le(fb.length);
       for (const x of fb) u8(x); n++;
     }
     download('netlab-capture.pcap', Uint8Array.from(bytes), 'application/vnd.tcpdump.pcap');
-    toast(n + ' paquet(s) exporté(s) → netlab-capture.pcap (ouvrir dans Wireshark)');
+    toast(n + ' paquet(s) ARP/IPv4 exporté(s) → netlab-capture.pcap' + (skipped ? ' (' + skipped + ' trame(s) IPv6/ND non encodée(s))' : '') + ' — capture SYNTHÉTIQUE');
   }
 
   // ---------------------------------------------------------------- Menu
