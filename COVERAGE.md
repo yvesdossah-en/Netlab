@@ -13,9 +13,14 @@ Légende : ✅ **Testée** (scénarios précis) · 🟡 **Partiellement testée*
 | Routage connecté + statique | joignabilité, échec sans passerelle/route | core, acl, ipsec |
 | Inter‑VLAN (router‑on‑a‑stick, dot1Q) | VLAN10↔VLAN20 via sous‑interfaces | core |
 | OSPFv2 | **route installée (code O), prochain saut, retrait après panne**, joignabilité | routing |
+| OSPFv3 (IPv6) | joignabilité routeur→LAN distant | routing |
 | EIGRP | **route (code D), prochain saut, retrait après panne**, joignabilité | routing |
 | BGP (inter‑AS) | route installée (code B), joignabilité | routing |
+| RIPng (IPv6) | propagation de route + contrôle négatif | ripng |
 | HSRP | **rôle actif, continuité, bascule, retour (preempt)** | hsrp |
+| VRRP | **rôle maître, continuité, bascule, retour (preempt)** | vrrp |
+| Wi‑Fi (AP, WPA2) | **association selon SSID/PSK, connectivité, rejet mauvais PSK/SSID** | wifi |
+| DHCPv6 | **pool serveur + attribution d'adresse côté client dans le préfixe** | dhcpv6 |
 | ACL (standard/étendue) | **ordre (1re correspondance), direction (in/out), protocole, port** | acl |
 | DHCP (pool routeur) | **exclusions, pas de collision routeur, pas de doublon, masque/passerelle** | dhcp |
 | NAT/PAT | PAT LAN→WAN (via pare‑feu) | fw4 |
@@ -34,7 +39,7 @@ Légende : ✅ **Testée** (scénarios précis) · 🟡 **Partiellement testée*
 
 ## Présente dans le code, **non testée par oracle**
 
-Wi‑Fi (AP autonome / contrôleur WLC) · VoIP / CME · IoT (capteurs/actionneurs) · OT / Modbus · DHCPv6 · SLAAC (bout‑en‑bout) · RIPng · VRRP (HSRP est testé, pas VRRP) · AAA / 802.1X · SNMP · Syslog · NTP · NetFlow · FTP / TFTP (serveur) · Frame Relay · PPPoE · PPP/CHAP · redistribution de routes.
+Contrôleur Wi‑Fi (WLC — l'AP autonome est testé) · VoIP / CME · IoT (capteurs/actionneurs) · OT / Modbus · SLAAC (bout‑en‑bout) · AAA / 802.1X · SNMP · Syslog · NTP · NetFlow · FTP / TFTP (serveur) · Frame Relay · PPPoE · PPP/CHAP · redistribution de routes.
 
 ➡️ Ces fonctions **existent** mais leur profondeur **n'est pas démontrée**. À traiter par des scénarios dédiés avant toute affirmation de fiabilité.
 
