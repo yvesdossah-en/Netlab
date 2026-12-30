@@ -1,9 +1,9 @@
 {
   "meta": {
-    "commit": "5728976bb21d22dbca9e871c5cb3deddbe5490e5",
-    "commitShort": "5728976bb2",
+    "commit": "ee71deed9eea7f7f050ac855886ef891747ea4b7",
+    "commitShort": "ee71deed9e",
     "chromium": "Chromium 159.0.8154.112 (via Playwright 1.63.0)",
-    "date": "2026-12-30T12:23:47.945Z",
+    "date": "2026-12-30T12:30:10.750Z",
     "pageErrors": [],
     "counts": {
       "passed": 119,
@@ -570,7 +570,7 @@
       "name": "Stateful : passerelle = lien-local du serveur (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::29e:9cff:fe3f:1b16",
+      "d": "gw6=fe80::20a:14ff:fec0:ffdb",
       "pass": true
     },
     {
@@ -594,7 +594,7 @@
       "name": "Stateless : adresse obtenue par SLAAC (pas par DHCPv6)",
       "exp": "oui",
       "got": "oui",
-      "d": "ip6=2001:db8:2:0:24c:5ff:fea0:a8e0",
+      "d": "ip6=2001:db8:2:0:2f8:88ff:fe05:99da",
       "pass": true
     },
     {
@@ -618,7 +618,7 @@
       "name": "Stateless : l’adresse N’EST PAS modifiée par DHCPv6",
       "exp": "inchangée",
       "got": "inchangée",
-      "d": "2001:db8:2:0:24c:5ff:fea0:a8e0",
+      "d": "2001:db8:2:0:2f8:88ff:fe05:99da",
       "pass": true
     },
     {
@@ -650,7 +650,7 @@
       "name": "Relais : passerelle = routeur-relais sur le lien (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::24b:efff:fe32:4c04",
+      "d": "gw6=fe80::2aa:d3ff:fe7e:3283",
       "pass": true
     },
     {
@@ -666,15 +666,15 @@
       "name": "SLAAC : autoconfiguration réussie",
       "exp": "ok",
       "got": "ok",
-      "d": "ip6=2001:db8:a:0:264:dcff:fe05:bb75",
+      "d": "ip6=2001:db8:a:0:2fe:3bff:fe28:49cf",
       "pass": true
     },
     {
       "suite": "SLAAC (IPv6)",
       "name": "SLAAC : adresse = préfixe annoncé + EUI-64",
-      "exp": "2001:db8:a:0:264:dcff:fe05:bb75",
-      "got": "2001:db8:a:0:264:dcff:fe05:bb75",
-      "d": "mac=0064.dc05.bb75",
+      "exp": "2001:db8:a:0:2fe:3bff:fe28:49cf",
+      "got": "2001:db8:a:0:2fe:3bff:fe28:49cf",
+      "d": "mac=00fe.3b28.49cf",
       "pass": true
     },
     {
@@ -690,7 +690,7 @@
       "name": "SLAAC : dans le préfixe 2001:db8:a::/64",
       "exp": "oui",
       "got": "oui",
-      "d": "2001:db8:a:0:264:dcff:fe05:bb75",
+      "d": "2001:db8:a:0:2fe:3bff:fe28:49cf",
       "pass": true
     },
     {
@@ -698,7 +698,7 @@
       "name": "SLAAC : passerelle = lien-local du routeur (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::289:cff:fee6:38c1",
+      "d": "gw6=fe80::26c:f7ff:fe6f:9dc6",
       "pass": true
     },
     {
@@ -882,7 +882,7 @@
       "name": "Suivi d’état : corrélation src/dst/proto/id",
       "exp": "ok",
       "got": "ok",
-      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":589380201,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798633487848,\"hits\":2}",
+      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":341620372,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798633870657,\"hits\":2}",
       "pass": true
     },
     {
