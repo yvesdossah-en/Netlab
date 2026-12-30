@@ -1,9 +1,9 @@
 {
   "meta": {
-    "commit": "49732e12b5fe1a1a0e0c5bcc5db6d0342b380acb",
-    "commitShort": "49732e12b5",
+    "commit": "00064a8bb9f03bc3c4a4c85760e167e6d2cb2c7a",
+    "commitShort": "00064a8bb9",
     "chromium": "Chromium 159.0.8154.112 (via Playwright 1.63.0)",
-    "date": "2026-12-30T11:25:38.134Z",
+    "date": "2026-12-30T11:49:30.708Z",
     "pageErrors": [],
     "counts": {
       "passed": 78,
@@ -554,7 +554,7 @@
       "name": "Suivi d’état : corrélation src/dst/proto/id",
       "exp": "ok",
       "got": "ok",
-      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":230352353,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798629998027,\"hits\":2}",
+      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":973486041,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798631430621,\"hits\":2}",
       "pass": true
     },
     {
