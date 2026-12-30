@@ -1,15 +1,15 @@
 {
   "meta": {
-    "commit": "b54edf55b6c5aa3b4f0cd6c25a15d1e030bb630c",
-    "commitShort": "b54edf55b6",
+    "commit": "5728976bb21d22dbca9e871c5cb3deddbe5490e5",
+    "commitShort": "5728976bb2",
     "chromium": "Chromium 159.0.8154.112 (via Playwright 1.63.0)",
-    "date": "2026-12-30T12:16:59.585Z",
+    "date": "2026-12-30T12:23:47.945Z",
     "pageErrors": [],
     "counts": {
-      "passed": 104,
+      "passed": 119,
       "failed": 0,
       "skipped": 0,
-      "total": 104
+      "total": 119
     }
   },
   "results": [
@@ -530,7 +530,7 @@
       "name": "Serveur : pool DHCPv6 enregistré (préfixe 2001:db8:1::/64)",
       "exp": "ok",
       "got": "ok",
-      "d": "{\"name\":\"LANPOOL\",\"prefix\":\"2001:db8:1::\",\"plen\":64,\"dns\":\"\"}",
+      "d": "{\"name\":\"LANPOOL\",\"prefix\":\"2001:db8:1::\",\"plen\":64,\"dns\":\"\",\"domain\":\"\"}",
       "pass": true
     },
     {
@@ -542,19 +542,139 @@
       "pass": true
     },
     {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateful : H1 obtient une adresse du préfixe 2001:db8:1::/64",
+      "exp": "oui",
+      "got": "oui",
+      "d": "ip6=2001:db8:1::1000",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateful : option DNS transmise",
+      "exp": "2001:db8:1::53",
+      "got": "2001:db8:1::53",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateful : option domaine transmise",
+      "exp": "lab.local",
+      "got": "lab.local",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateful : passerelle = lien-local du serveur (fe80::)",
+      "exp": "oui",
+      "got": "oui",
+      "d": "gw6=fe80::29e:9cff:fe3f:1b16",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateful : deux clients → adresses distinctes",
+      "exp": "oui",
+      "got": "oui",
+      "d": "2001:db8:1::1000 / 2001:db8:1::1001",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateful : bail stable par MAC (même adresse au renouvellement)",
+      "exp": "oui",
+      "got": "oui",
+      "d": "2001:db8:1::1000 → 2001:db8:1::1000",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateless : adresse obtenue par SLAAC (pas par DHCPv6)",
+      "exp": "oui",
+      "got": "oui",
+      "d": "ip6=2001:db8:2:0:24c:5ff:fea0:a8e0",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateless : information-request fournit le DNS",
+      "exp": "2001:db8:2::53",
+      "got": "2001:db8:2::53",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateless : information-request fournit le domaine",
+      "exp": "stateless.lab",
+      "got": "stateless.lab",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Stateless : l’adresse N’EST PAS modifiée par DHCPv6",
+      "exp": "inchangée",
+      "got": "inchangée",
+      "d": "2001:db8:2:0:24c:5ff:fea0:a8e0",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Relais : client servi par le serveur central (préfixe du lien 2001:db8:a::/64)",
+      "exp": "oui",
+      "got": "oui",
+      "d": "ip6=2001:db8:a::1000",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Relais : option DNS du serveur central",
+      "exp": "2001:db8:a::53",
+      "got": "2001:db8:a::53",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Relais : option domaine du serveur central",
+      "exp": "relay.lab",
+      "got": "relay.lab",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Relais : passerelle = routeur-relais sur le lien (fe80::)",
+      "exp": "oui",
+      "got": "oui",
+      "d": "gw6=fe80::24b:efff:fe32:4c04",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6 approfondi",
+      "name": "Relais retiré : client NON servi (aucun serveur joignable sur le lien)",
+      "exp": "non servi",
+      "got": "non servi",
+      "d": "ip6=vide",
+      "pass": true
+    },
+    {
       "suite": "SLAAC (IPv6)",
       "name": "SLAAC : autoconfiguration réussie",
       "exp": "ok",
       "got": "ok",
-      "d": "ip6=2001:db8:a:0:257:c2ff:fe1b:732d",
+      "d": "ip6=2001:db8:a:0:264:dcff:fe05:bb75",
       "pass": true
     },
     {
       "suite": "SLAAC (IPv6)",
       "name": "SLAAC : adresse = préfixe annoncé + EUI-64",
-      "exp": "2001:db8:a:0:257:c2ff:fe1b:732d",
-      "got": "2001:db8:a:0:257:c2ff:fe1b:732d",
-      "d": "mac=0057.c21b.732d",
+      "exp": "2001:db8:a:0:264:dcff:fe05:bb75",
+      "got": "2001:db8:a:0:264:dcff:fe05:bb75",
+      "d": "mac=0064.dc05.bb75",
       "pass": true
     },
     {
@@ -570,7 +690,7 @@
       "name": "SLAAC : dans le préfixe 2001:db8:a::/64",
       "exp": "oui",
       "got": "oui",
-      "d": "2001:db8:a:0:257:c2ff:fe1b:732d",
+      "d": "2001:db8:a:0:264:dcff:fe05:bb75",
       "pass": true
     },
     {
@@ -578,7 +698,7 @@
       "name": "SLAAC : passerelle = lien-local du routeur (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::2c5:a2ff:fe3b:4810",
+      "d": "gw6=fe80::289:cff:fee6:38c1",
       "pass": true
     },
     {
@@ -762,7 +882,7 @@
       "name": "Suivi d’état : corrélation src/dst/proto/id",
       "exp": "ok",
       "got": "ok",
-      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":716772381,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798633079471,\"hits\":2}",
+      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":589380201,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798633487848,\"hits\":2}",
       "pass": true
     },
     {
