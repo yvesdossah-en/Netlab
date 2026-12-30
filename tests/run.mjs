@@ -11,7 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, '..');
 const PW = process.env.PW || 'playwright'; // chemin absolu vers playwright/index.js, ou nom de module si installé localement
 const CHROME = process.env.CHROME || undefined; // laisser Playwright choisir si non fourni
-const SUITES = (process.argv.slice(2).length ? process.argv.slice(2) : ['core', 'routing', 'ripng', 'hsrp', 'vrrp', 'acl', 'dhcp', 'services', 'dhcpv6', 'dhcpv6plus', 'slaac', 'wifi', 'ipsec', 'fw4', 'fw6']);
+const SUITES = (process.argv.slice(2).length ? process.argv.slice(2) : ['core', 'routing', 'ripng', 'hsrp', 'vrrp', 'acl', 'dhcp', 'services', 'dnsfix', 'dhcpv6', 'dhcpv6plus', 'export6', 'slaac', 'wifi', 'ipsec', 'fw4', 'fw6']);
 
 async function loadPw(p) { try { return await import(p.includes('/') ? pathToFileURL(p).href : p); } catch { return await import(pathToFileURL(resolve(p, 'index.js')).href); } }
 const pw = await loadPw(PW);

@@ -32,9 +32,15 @@ Légende : ✅ **Testée** (scénarios précis) · 🟡 **Partiellement testée*
 | Pare‑feu zones IPv6 | **block/filter, SELF, état directionnel, corrélation id ICMPv6, expiration, link‑local non routé, ND préservé** | fw6 |
 | IPsec site‑à‑site (simulé) | **état SA, encaps ESP (compteur), 2 sens, hors‑ACL en clair, drop du trafic ACL si SA down, panne d'un tunnel établi** | ipsec |
 
-## Atelier guidé avec panne (diagnostic)
+## Ateliers guidés avec panne (diagnostic) — utilisables sur iPhone
 
-**« Atelier · Panne DHCP / DNS à diagnostiquer »** (menu *Labos d'exemple*, utilisable sur iPhone) : les postes reçoivent une adresse par DHCP mais le pool distribue un **serveur DNS inexistant** → l'IP fonctionne, la **résolution de noms échoue**. Le guide fait vérifier les **paramètres obtenus** (`ipconfig /all`) et l'**échange** (ping passerelle OK vs `ping srv.lab` en échec), localiser la cause dans l'onglet *Services* du serveur, corriger le DNS distribué, renouveler le bail et revérifier. Scénario reproduit automatiquement (panne active → `timeout` ; après correction → résolution `192.168.10.1`).
+- **« Panne DHCP / DNS à diagnostiquer »** : les postes reçoivent une adresse mais le pool distribue un **serveur DNS inexistant** → IP OK, **résolution KO**. Diagnostic par `ipconfig /all` + ping passerelle vs `ping srv.lab`, correction du DNS distribué, renouvellement. Reproduit automatiquement (panne → `timeout` ; correction → `192.168.10.1`).
+- **« Panne DHCPv6 (relais) à diagnostiquer »** : le client en `ipv6 address dhcp` n'obtient qu'un **lien-local** car la **destination de relais est erronée** (`::9` au lieu de `::2`). Diagnostic (`show ipv6 interface brief`, pool serveur prêt, `show running-config interface`), correction du relais. **Validation complémentaire** : **connectivité après attribution** (`ping6` passerelle on-link puis serveur central via la route par défaut) et explication que **la route par défaut vient des RA, pas de DHCPv6** (suite `export6`).
+- **« Panne DNS : nom impossible à résoudre »** : réseau joignable **par IP** mais `intranet.lab` non résolu (**enregistrement A manquant**). Diagnostic (`ping` IP OK, `nslookup srv.lab` OK, `intranet.lab` NXDOMAIN), ajout de l'enregistrement, puis **accès au service web par son nom**. Reproduit automatiquement : avant → NXDOMAIN / service inaccessible ; après → résolution `192.168.20.1` et **TCP 80 ouvert** (suite `dnsfix`).
+
+## Export : configuration vs état appris (vérifié)
+
+La suite **`export6`** vérifie que `show running-config` n'émet **que la configuration** et **jamais l'état dynamique** : une interface `ipv6 address dhcp` ressort comme **intention** (pas l'adresse obtenue), les **baux DHCPv6** attribués n'apparaissent **pas** dans la config du serveur, les **routes IPv6 statiques** sont émises mais **pas** les routes apprises.
 
 ## Partiellement testée
 

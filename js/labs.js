@@ -83,7 +83,8 @@
         // Serveur central : pool pour le préfixe du lien client, prêt et joignable
         api.run(srv, ['enable', 'configure terminal', 'ipv6 unicast-routing',
           'ipv6 dhcp pool RELAYPOOL', 'address prefix 2001:db8:a::/64', 'dns-server 2001:db8:a::53', 'domain-name labo.lab', 'exit',
-          'interface GigabitEthernet0/0', 'ipv6 address 2001:db8:f::2/64', 'ipv6 enable', 'no shutdown', 'end']);
+          'interface GigabitEthernet0/0', 'ipv6 address 2001:db8:f::2/64', 'ipv6 enable', 'no shutdown', 'exit',
+          'ipv6 route 2001:db8:a::/64 2001:db8:f::1', 'end']); // route retour vers le lien client (via le relais)
         // Routeur-relais : PANNE VOLONTAIRE — destination de relais erronée (::9 au lieu de ::2)
         api.run(r, ['enable', 'configure terminal', 'ipv6 unicast-routing',
           'interface GigabitEthernet0/1', 'ipv6 address 2001:db8:f::1/64', 'ipv6 enable', 'no shutdown', 'exit',
@@ -96,7 +97,37 @@
         '<h3>1 · Constate la panne</h3><p>Sur <b>CLIENT</b> › CLI : <code>show ipv6 interface brief</code>. L’interface g0/0 est <i>up</i> mais ne porte qu’une adresse <code>FE80::…</code> — pas de préfixe <code>2001:db8:a::</code>.</p>' +
         '<h3>2 · Vérifie que le serveur est prêt</h3><p>Sur <b>SRV6</b> : <code>show ipv6 dhcp pool</code> → le pool <b>RELAYPOOL</b> sert bien <b>2001:db8:a::/64</b>. Teste la joignabilité depuis <b>R-RELAIS</b> : <code>ping ipv6 2001:db8:f::2</code> (doit réussir). Le serveur n’est donc pas en cause.</p>' +
         '<h3>3 · Localise l’erreur sur le relais</h3><p>Sur <b>R-RELAIS</b> : <code>show running-config interface g0/0</code>. La ligne <code>ipv6 dhcp relay destination <b>2001:db8:f::9</b></code> pointe vers une <b>mauvaise adresse</b> (le serveur est en <b>::2</b>).</p>' +
-        '<h3>4 · Corrige et revérifie</h3><p>Sur <b>R-RELAIS</b> : <code>interface g0/0</code> / <code>no ipv6 dhcp relay destination 2001:db8:f::9</code> / <code>ipv6 dhcp relay destination 2001:db8:f::2</code> / <code>end</code>. Reviens sur <b>CLIENT</b> : <code>show ipv6 interface brief</code> → une adresse <b>2001:db8:a::…</b> doit apparaître. Le relais achemine désormais la demande vers le bon serveur.</p>'
+        '<h3>4 · Corrige et revérifie</h3><p>Sur <b>R-RELAIS</b> : <code>interface g0/0</code> / <code>no ipv6 dhcp relay destination 2001:db8:f::9</code> / <code>ipv6 dhcp relay destination 2001:db8:f::2</code> / <code>end</code>. Reviens sur <b>CLIENT</b> : <code>show ipv6 interface brief</code> → une adresse <b>2001:db8:a::…</b> doit apparaître. Le relais achemine désormais la demande vers le bon serveur.</p>' +
+        '<h3>5 · Teste la connectivité après attribution</h3><p>Sur <b>CLIENT</b> : <code>ping ipv6 2001:db8:a::1</code> (la passerelle sur le lien, directement joignable) doit réussir. Pour joindre le serveur central <b>2001:db8:f::2</b> (autre lien), il faut une <b>route par défaut</b> : <code>ping ipv6 2001:db8:f::2</code>.</p>' +
+        '<h3>D’où vient la route par défaut ? (indépendante de DHCPv6)</h3><p>Point important : <b>DHCPv6 ne distribue pas de passerelle</b>. En IPv6, un hôte apprend sa route par défaut via les <b>annonces de routeur (RA)</b> émises par le routeur du lien (champ « default router »), c’est‑à‑dire son adresse <b>lien-local</b> — pas par DHCPv6. Sur un <b>routeur</b> client (comme ici), on la pose explicitement : <code>ipv6 route ::/0 2001:db8:a::1</code>. Vérifie ensuite <code>ping ipv6 2001:db8:f::2</code> : la connectivité de bout en bout fonctionne, bien que l’adresse vienne du DHCPv6 et la route du RA / d’une route statique.</p>'
+    },
+
+    {
+      name: 'Atelier · Panne DNS : nom impossible à résoudre',
+      desc: 'Le réseau répond en IP, mais « intranet.lab » ne se résout pas. Diagnostique, corrige, accède au service.',
+      build(net, api) {
+        const sw = cisco(net, 'switch', 0, 0, 'SW');
+        const r = cisco(net, 'router', 0, -180, 'R-GW');
+        api.run(r, ['enable', 'configure terminal', 'interface GigabitEthernet0/0', 'ip address 192.168.20.254 255.255.255.0', 'no shutdown', 'end']);
+        C(net, r, 'GigabitEthernet0/0', sw, 'GigabitEthernet0/1');
+        const srv = host(net, 'server', 'ubuntusrv', 0, 160, 'SRV', ['192.168.20.1', '255.255.255.0', '192.168.20.254', '192.168.20.1']);
+        // DHCP : distribue bien le serveur DNS (.1) — le réseau fonctionne
+        srv.services.dhcp.installed = true; srv.services.dhcp.on = true;
+        srv.services.dhcp.pools = [{ name: 'LAN', gw: '192.168.20.254', dns: '192.168.20.1', start: '192.168.20.100', mask: '255.255.255.0', max: 50 }];
+        // DNS actif, mais PANNE VOLONTAIRE : l'enregistrement « intranet.lab » MANQUE (srv.lab existe)
+        srv.services.dns.installed = true; srv.services.dns.on = true;
+        srv.services.dns.records = [{ name: 'srv.lab', type: 'A', ip: '192.168.20.1' }];
+        srv.apps.web = { running: true, kind: 'apache' }; // le service à atteindre : site intranet
+        C(net, srv, srv.portOrder[0], sw, 'FastEthernet0/1');
+        const pc = host(net, 'pc', 'win11', -250, 160, 'PC-1', 'dhcp');
+        C(net, pc, 'FastEthernet0', sw, 'FastEthernet0/2');
+        note(net, 300, -120, 'Réseau 192.168.20.0/24\nSRV : DHCP + DNS + Web (192.168.20.1)\nSite visé : http://intranet.lab\nSymptôme : IP OK, nom KO');
+      },
+      guide: '<h3>Symptôme</h3><p>Le poste atteint le serveur <b>par son adresse</b> (<code>ping 192.168.20.1</code> réussit) mais <b>pas par son nom</b> : <code>http://intranet.lab</code> et <code>ping intranet.lab</code> échouent. Le réseau fonctionne ; c’est la <b>résolution de noms</b> qui est en cause.</p>' +
+        '<h3>1 · Confirme que l’IP marche, pas le nom</h3><p>Sur <b>PC-1</b> › Invite de commandes : <code>ping 192.168.20.1</code> (réussit) puis <code>ping intranet.lab</code> (« impossible de résoudre le nom d’hôte »).</p>' +
+        '<h3>2 · Le serveur DNS est-il bien joignable et interrogé ?</h3><p><code>ipconfig /all</code> → le <b>serveur DNS</b> est <b>192.168.20.1</b> (distribué par DHCP). Teste <code>nslookup srv.lab</code> : il <b>répond</b> (le service DNS tourne). Donc le DNS marche, mais il ne connaît pas <b>intranet.lab</b>.</p>' +
+        '<h3>3 · Trouve la cause sur le serveur</h3><p>Ouvre <b>SRV</b> › onglet <b>Services</b> › <b>DNS</b> : la zone contient <code>srv.lab</code> mais <b>pas</b> <code>intranet.lab</code>. L’enregistrement <b>A manquant</b> est la panne.</p>' +
+        '<h3>4 · Corrige et accède au service</h3><p>Ajoute un enregistrement <b>A</b> : <code>intranet.lab → 192.168.20.1</code>. Sur <b>PC-1</b> : <code>nslookup intranet.lab</code> (résout vers .1), <code>ping intranet.lab</code> (répond), puis ouvre le navigateur sur <b>http://intranet.lab</b> : la page du site doit s’afficher — le service est accessible <b>par son nom</b>.</p>'
     },
 
     {

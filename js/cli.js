@@ -1157,8 +1157,10 @@
           if (P.aclOut) o.push(` ip access-group ${P.aclOut} out`);
           if (P.ospfCost && P.ospfCost !== 1) o.push(' ip ospf cost ' + P.ospfCost);
           if (P.ip6 || P.ip6dhcp || P.dhcp6server || P.relay6 || P.ndOther || P.ndManaged) o.push(' ipv6 enable');
-          if (P.ip6) o.push(` ipv6 address ${P.ip6}/${P.plen6}`);
+          // Distinction config / état appris : sur une interface DHCPv6, on n'émet QUE l'intention
+          // « ipv6 address dhcp », jamais l'adresse réellement obtenue (état dynamique).
           if (P.ip6dhcp) o.push(' ipv6 address dhcp');
+          else if (P.ip6) o.push(` ipv6 address ${P.ip6}/${P.plen6}`);
           if (P.ndManaged) o.push(' ipv6 nd managed-config-flag');
           if (P.ndOther) o.push(' ipv6 nd other-config-flag');
           if (P.dhcp6server) o.push(' ipv6 dhcp server ' + P.dhcp6server);
@@ -1174,8 +1176,8 @@
             if (S.vlan) o.push(` encapsulation dot1Q ${S.vlan}${S.native ? ' native' : ''}`);
             o.push(S.ip ? ` ip address ${S.ip} ${S.mask}` : ' no ip address');
             if (S.ip6 || S.ip6dhcp || S.dhcp6server || S.relay6) o.push(' ipv6 enable');
-            if (S.ip6) o.push(` ipv6 address ${S.ip6}/${S.plen6}`);
             if (S.ip6dhcp) o.push(' ipv6 address dhcp');
+            else if (S.ip6) o.push(` ipv6 address ${S.ip6}/${S.plen6}`);
             if (S.dhcp6server) o.push(' ipv6 dhcp server ' + S.dhcp6server);
             if (S.relay6) o.push(' ipv6 dhcp relay destination ' + S.relay6);
             if (S.helper) o.push(' ip helper-address ' + S.helper);
@@ -1196,6 +1198,7 @@
         if (d.rip) { o.push('router rip'); if (d.rip.version === 2) o.push(' version 2'); for (const p of d.rip.passive || []) o.push(' passive-interface ' + p); for (const n of d.rip.networks) o.push(' network ' + n.net); if (d.rip.defaultOriginate) o.push(' default-information originate'); if (d.rip.noAuto) o.push(' no auto-summary'); o.push('!'); }
         o.push('ip classless');
         for (const r of d.routes) o.push(`ip route ${r.net} ${r.mask} ${r.nh || r.ifname}${r.ad && r.ad !== 1 ? ' ' + r.ad : ''}`);
+        for (const r6 of (d.routes6 || [])) o.push(`ipv6 route ${r6.prefix}/${r6.plen} ${r6.nh || r6.ifname}`); // routes v6 STATIQUES (config) ; les routes apprises (_dyn6) ne sont pas émises
         o.push('!');
         for (const [n, list] of Object.entries(d.acls || {})) for (const e of list) {
           const a = (x, w) => x === 'any' ? 'any' : (w === '0.0.0.0' ? 'host ' + x : x + ' ' + w);
