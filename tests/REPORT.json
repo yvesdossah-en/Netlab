@@ -1,18 +1,370 @@
 {
   "meta": {
-    "commit": "2a21bf30822557b14fab2b0d2733fd402f7848be",
-    "commitShort": "2a21bf3082",
+    "commit": "b54edf55b6c5aa3b4f0cd6c25a15d1e030bb630c",
+    "commitShort": "b54edf55b6",
     "chromium": "Chromium 159.0.8154.112 (via Playwright 1.63.0)",
-    "date": "2026-12-30T12:12:20.544Z",
+    "date": "2026-12-30T12:16:59.585Z",
     "pageErrors": [],
     "counts": {
-      "passed": 26,
+      "passed": 104,
       "failed": 0,
       "skipped": 0,
-      "total": 26
+      "total": 104
     }
   },
   "results": [
+    {
+      "suite": "Cœur L2/L3 IPv4",
+      "name": "LAN même /24 (A→B)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Cœur L2/L3 IPv4",
+      "name": "Sous-réseaux différents sans passerelle (échec attendu)",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Cœur L2/L3 IPv4",
+      "name": "Isolation VLAN même /24 sans routeur (échec attendu)",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Cœur L2/L3 IPv4",
+      "name": "Routage inter-VLAN (dot1Q, VLAN10→VLAN20)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "OSPF : route vers 10.3.0.0/24 installée (code O)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "code=O nh=172.16.12.2",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "OSPF : prochain saut = 172.16.12.2 (R2)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "nh=172.16.12.2",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "OSPF : R1→LAN R3 joignable",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "OSPF : route retirée après panne du lien",
+      "exp": "retirée",
+      "got": "retirée",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "OSPF : R1→LAN R3 injoignable après panne",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "EIGRP : route vers 10.3.0.0/24 installée (code D)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "code=D nh=172.16.12.2",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "EIGRP : prochain saut = 172.16.12.2 (R2)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "nh=172.16.12.2",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "EIGRP : R1→LAN R3 joignable",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "EIGRP : route retirée après panne du lien",
+      "exp": "retirée",
+      "got": "retirée",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "EIGRP : R1→LAN R3 injoignable après panne",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "BGP : route 10.2.0.0/24 installée (code B)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "code=B nh=192.0.2.2",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "BGP : R1→LAN R2 joignable",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "OSPFv3 : R1→LAN R3 (2001:db8:c::1) joignable",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Routage",
+      "name": "GRE : tunnel R1→R2 (10.255.0.2) joignable",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "RIPng (IPv6)",
+      "name": "RIPng : R1→LAN R3 (2001:db8:c::1) joignable",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "RIPng (IPv6)",
+      "name": "Contrôle négatif : sans RIPng, R1→LAN R3 injoignable",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "HSRP",
+      "name": "Rôle actif : R1 (priorité 110) détient le VIP",
+      "exp": "ok",
+      "got": "ok",
+      "d": "R1=true R2=false",
+      "pass": true
+    },
+    {
+      "suite": "HSRP",
+      "name": "Continuité : A→B via la passerelle virtuelle",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "HSRP",
+      "name": "Bascule : R2 reprend le VIP après panne de R1",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "HSRP",
+      "name": "Bascule : A→B maintenu via R2",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "HSRP",
+      "name": "Retour (preempt) : R1 reprend le rôle actif après rétablissement",
+      "exp": "ok",
+      "got": "ok",
+      "d": "R1=true",
+      "pass": true
+    },
+    {
+      "suite": "HSRP",
+      "name": "Retour : A→B toujours fonctionnel",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Rôle maître : R1 (priorité 110) détient le VIP",
+      "exp": "ok",
+      "got": "ok",
+      "d": "R1=true R2=false",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Continuité : A→B via la passerelle virtuelle",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Bascule : R2 reprend le VIP après panne de R1",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Bascule : A→B maintenu via R2",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Retour (preempt) : R1 redevient maître après rétablissement",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Ordre : deny avant permit → bloqué",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Ordre : permit avant deny → autorisé",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Protocole : deny icmp → ping bloqué",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Protocole : deny tcp → ping (icmp) autorisé",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Port : deny tcp eq 80 → port 80 bloqué",
+      "exp": "fermé",
+      "got": "fermé",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Port : deny tcp eq 80 → port 22 ouvert",
+      "exp": "ouvert",
+      "got": "ouvert",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Contrôle : sans ACL → ping autorisé",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "ACL IPv4",
+      "name": "Direction : deny appliqué en sortie (out) → bloqué",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "DHCP IPv4",
+      "name": "Attribution : le client reçoit une IP du pool",
+      "exp": "ok",
+      "got": "ok",
+      "d": "C1=192.168.50.1",
+      "pass": true
+    },
+    {
+      "suite": "DHCP IPv4",
+      "name": "Pas de collision avec le routeur (.254)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "C1=192.168.50.1 C2=192.168.50.2 routeur=192.168.50.254",
+      "pass": true
+    },
+    {
+      "suite": "DHCP IPv4",
+      "name": "Deux clients → adresses distinctes (pas de doublon)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "192.168.50.1 / 192.168.50.2",
+      "pass": true
+    },
+    {
+      "suite": "DHCP IPv4",
+      "name": "Exclusion .1–.10 respectée (1re adresse ≥ .11)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "C1=192.168.50.11",
+      "pass": true
+    },
+    {
+      "suite": "DHCP IPv4",
+      "name": "Masque et passerelle fournis au client",
+      "exp": "ok",
+      "got": "ok",
+      "d": "mask=255.255.255.0 gw=192.168.50.254",
+      "pass": true
+    },
     {
       "suite": "Services (DHCP serveur + DNS)",
       "name": "DHCP : bail obtenu (état « bound »)",
@@ -174,19 +526,35 @@
       "pass": true
     },
     {
+      "suite": "DHCPv6",
+      "name": "Serveur : pool DHCPv6 enregistré (préfixe 2001:db8:1::/64)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "{\"name\":\"LANPOOL\",\"prefix\":\"2001:db8:1::\",\"plen\":64,\"dns\":\"\"}",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6",
+      "name": "Client : adresse DHCPv6 reçue dans le préfixe (attribution côté client)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "ip6 client=2001:db8:1::1000",
+      "pass": true
+    },
+    {
       "suite": "SLAAC (IPv6)",
       "name": "SLAAC : autoconfiguration réussie",
       "exp": "ok",
       "got": "ok",
-      "d": "ip6=2001:db8:a:0:269:4dff:fe19:9f0",
+      "d": "ip6=2001:db8:a:0:257:c2ff:fe1b:732d",
       "pass": true
     },
     {
       "suite": "SLAAC (IPv6)",
       "name": "SLAAC : adresse = préfixe annoncé + EUI-64",
-      "exp": "2001:db8:a:0:269:4dff:fe19:9f0",
-      "got": "2001:db8:a:0:269:4dff:fe19:9f0",
-      "d": "mac=0069.4d19.09f0",
+      "exp": "2001:db8:a:0:257:c2ff:fe1b:732d",
+      "got": "2001:db8:a:0:257:c2ff:fe1b:732d",
+      "d": "mac=0057.c21b.732d",
       "pass": true
     },
     {
@@ -202,7 +570,7 @@
       "name": "SLAAC : dans le préfixe 2001:db8:a::/64",
       "exp": "oui",
       "got": "oui",
-      "d": "2001:db8:a:0:269:4dff:fe19:9f0",
+      "d": "2001:db8:a:0:257:c2ff:fe1b:732d",
       "pass": true
     },
     {
@@ -210,7 +578,7 @@
       "name": "SLAAC : passerelle = lien-local du routeur (fe80::)",
       "exp": "oui",
       "got": "oui",
-      "d": "gw6=fe80::216:c8ff:fed8:223c",
+      "d": "gw6=fe80::2c5:a2ff:fe3b:4810",
       "pass": true
     },
     {
@@ -219,6 +587,262 @@
       "exp": "échec attendu",
       "got": "échec attendu",
       "d": "ip6=(aucune)",
+      "pass": true
+    },
+    {
+      "suite": "Wi-Fi",
+      "name": "Association (SSID+PSK corrects) + ping passerelle",
+      "exp": "ok",
+      "got": "ok",
+      "d": "assoc=true ping=true",
+      "pass": true
+    },
+    {
+      "suite": "Wi-Fi",
+      "name": "Mauvais PSK → pas d’association",
+      "exp": "non associé",
+      "got": "non associé",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Wi-Fi",
+      "name": "SSID inconnu → pas d’association",
+      "exp": "non associé",
+      "got": "non associé",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "SA montée (clés OK, crypto map réciproque)",
+      "exp": "up",
+      "got": "up",
+      "d": "state=QM_IDLE",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "ESP : encapsulation effective quand SA active (encaps>0)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "encaps=1",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "Trafic protégé PC1→PC2 : OK quand SA active",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "Deux sens : PC2→PC1 également OK",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "Clés non concordantes → SA DOWN",
+      "exp": "down",
+      "got": "down",
+      "d": "raison=clés pré-partagées non concordantes",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "Raison correcte (clés)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "Trafic protégé PC1→PC2 bloqué quand SA inactive (pas de clair)",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "Hors ACL crypto (PC1→203.0.113.2) : routé normalement malgré SA inactive",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "IPsec (simulé)",
+      "name": "Panne d’un tunnel établi : trafic protégé retombe",
+      "exp": "ok/échec",
+      "got": "ok/échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv4",
+      "name": "CLIENT(LAN)→PUBLIC(WAN) autorisé (règle par défaut + PAT)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv4",
+      "name": "PUBLIC(WAN)→CLIENT(LAN) refusé",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv4",
+      "name": "CLIENT(LAN)→WEB(DMZ) refusé (pas de règle)",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv4",
+      "name": "Règle WAN→DMZ tcp/80 : HTTP PUBLIC→WEB ouvert",
+      "exp": "ouvert",
+      "got": "ouvert",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv4",
+      "name": "Règle WAN→DMZ tcp/80 : SSH (22) reste refusé",
+      "exp": "fermé",
+      "got": "fermé",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "LAN→WAN autorisé (règle) + ND fonctionnel en mode filter",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "WAN→LAN nouvelle connexion entrante refusée",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "LAN→DMZ refusé (pas de règle)",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "État directionnel : réponse autorisée, entrant inverse refusé",
+      "exp": "ok/échec",
+      "got": "ok/échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Suivi d’état : corrélation src/dst/proto/id",
+      "exp": "ok",
+      "got": "ok",
+      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":716772381,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798633079471,\"hits\":2}",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Expiration d’état : purge après délai",
+      "exp": "ok",
+      "got": "ok",
+      "d": "avant=1 après=0",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "SELF : accès pare-feu refusé sans règle",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "SELF : accès pare-feu autorisé avec règle LAN→SELF",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Link-local (fe80::) non routé entre zones",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Mode block : tout IPv6 jeté (défaut sûr)",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Règle WAN→DMZ ICMPv6 → PUBLIC→WEB autorisé",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "RA (134) multicast ff02::1 → exempté (portée lien)",
+      "exp": "exempté",
+      "got": "exempté",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Redirect (137) link-local fe80 → exempté (portée lien)",
+      "exp": "exempté",
+      "got": "exempté",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "Multicast ff02 (echo) → exempté (non routé entre zones)",
+      "exp": "exempté",
+      "got": "exempté",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Pare-feu IPv6",
+      "name": "RA (134) portée GLOBALE (anormal) → FILTRÉ (pas d’exception trop large)",
+      "exp": "filtré",
+      "got": "filtré",
+      "d": "",
       "pass": true
     }
   ]
