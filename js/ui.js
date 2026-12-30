@@ -1391,7 +1391,7 @@
     <h4>Routeurs et switchs (CLI Cisco IOS simulée)</h4><ul><li><code>enable</code>, <code>configure terminal</code>, <code>interface g0/0</code>, <code>ip address …</code>, <code>no shutdown</code>, <code>end</code>, <code>write memory</code>. Abréviations, <kbd>Tab</kbd> et <kbd>?</kbd> fonctionnent.</li><li>VLAN : <code>vlan 10</code>, <code>name ADMIN</code>, <code>switchport mode access|trunk</code>, <code>switchport access vlan 10</code>, <code>switchport trunk allowed vlan 10,20</code>, <code>interface vlan 1</code>, <code>ip default-gateway</code>.</li><li>Routage : sous-interfaces <code>interface g0/0.10</code> + <code>encapsulation dot1Q 10</code>, <code>ip route</code>, <code>router ospf 1</code> / <code>network … area 0</code>, <code>router rip</code> / <code>version 2</code>.</li><li>Services : <code>ip dhcp pool</code>, <code>ip dhcp excluded-address</code>, <code>ip helper-address</code>, ACL <code>access-list</code> + <code>ip access-group</code>, <code>line vty 0 4</code>, <code>crypto key generate rsa</code>, <code>telnet</code>/<code>ssh</code>.</li><li>Vérifications : <code>show ip interface brief</code>, <code>show ip route</code>, <code>show vlan brief</code>, <code>show interfaces trunk</code>, <code>show mac address-table</code>, <code>show spanning-tree</code>, <code>show ip ospf neighbor</code>, <code>show running-config | include …</code>.</li></ul>
     <h4>Ordinateurs et serveurs</h4><ul><li>Chaque machine s’installe comme en vrai (installation guidée) ou en un clic (installation rapide). Aucun ISO n’est nécessaire.</li><li>Windows : Invite de commandes, PowerShell (<code>ipconfig</code>, <code>ping</code>, <code>tracert</code>, <code>nslookup</code>, <code>netsh</code>, <code>New-NetIPAddress</code>, <code>Test-NetConnection</code>…), Gestionnaire de serveur (DHCP, DNS, IIS), Centre logiciel.</li><li>Linux : <code>ip a</code>, <code>sudo nano /etc/netplan/50-cloud-init.yaml</code> + <code>sudo netplan apply</code>, <code>sudo apt install …</code>, <code>systemctl</code>, <code>ssh</code>, <code>nmap</code>, <code>tcpdump</code>…</li><li>LAMP + GLPI : <code>sudo apt install apache2 php mariadb-server glpi</code>, crée la base dans <code>sudo mysql</code>, puis ouvre <code>http://IP/glpi</code> depuis le navigateur d’un PC.</li><li>Proxmox VE : interface web <code>https://IP:8006</code> ou commandes <code>qm</code>/<code>pct</code>.</li></ul>
     <h4>Analyser le trafic</h4><ul><li>Mode <b>Simulation</b> : chaque paquet est animé (couleur = protocole) et listé dans « Événements ».</li><li>Outil ✉️ <b>Ping (PDU)</b> : test rapide entre deux équipements.</li><li>« Capture globale » et l’application Wireshark d’un poste : filtres <code>arp</code>, <code>icmp</code>, <code>dhcp</code>, <code>dns</code>, <code>tcp</code>, <code>ip.addr==x.x.x.x</code>, <code>vlan.id==10</code>.</li></ul>
-    <h4>Fichiers</h4><ul><li>Le labo est sauvegardé automatiquement. « Enregistrer » conserve le projet dans « Mes travaux ». « Fichier → Exporter un fichier .netlab » crée un fichier à partager.</li></ul>`;
+    <h4>Fichiers</h4><ul><li><b>Enregistrer</b> conserve le projet dans <b>Mes projets enregistrés</b> (dans l’appareil) — c’est là qu’on les rouvre. <b>Exporter un fichier .netlab</b> crée un fichier à ranger dans Fichiers/iCloud ou à partager ; <b>Importer un fichier .netlab</b> le recharge.</li></ul>`;
   let saveTimer = null;
   function autosave() { if(!S.histLock)histPush(); clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { NLApps.flushDbs(S.net); const j = JSON.stringify(S.net.toJSON()); localStorage.setItem('netlab.autosave', j); } catch (e) { console.warn('autosave', e); } }, 1200); }
   // Historique (annuler / rétablir)
@@ -1507,7 +1507,7 @@
     const nd = v && v.data && v.data.devices ? Object.keys(v.data.devices).length : -1;
     if (v && nd === Object.keys(S.net.devices).length) {
       await idbPut('works', localStorage.getItem(WORKS_KEY)); // miroir confirmé avant d'annoncer le succès
-      $('#labName').textContent = nm; status('Travail enregistré et vérifié ✓ : ' + nm); logDiag('save-ok', nm + ' (' + nd + ' équip.)');
+      $('#labName').textContent = nm; status('Projet « ' + nm + ' » enregistré et vérifié ✓ — à rouvrir via Fichier ▸ Mes projets enregistrés'); logDiag('save-ok', nm + ' (' + nd + ' équip.)');
     } else {
       await uiAlert('⚠ L’enregistrement n’a pas pu être confirmé à la relecture. N’éteins pas l’appareil : exporte un fichier .netlab (Fichier → Exporter) pour sécuriser ce travail.');
       logDiag('verify-mismatch', nm + ' relu=' + nd + ' attendu=' + Object.keys(S.net.devices).length);
@@ -1542,7 +1542,7 @@
     // 2) Travaux : présence + lisibilité
     const st = worksState();
     const stTxt = st.state === 'ok' ? '✅ ' + st.count + ' travail(aux), ' + st.bytes + ' octets' : st.state === 'absent' ? 'aucune donnée (normal si rien enregistré ici)' : st.state === 'corrupt' ? '❌ ILLISIBLE (corruption) — non écrasé, sauvegardé à part' : '❌ erreur de lecture';
-    rows.push(['« Mes travaux » (localStorage)', stTxt]);
+    rows.push(['« Mes projets enregistrés » (localStorage)', stTxt]);
     // 3) Miroir IndexedDB
     const idbRaw = await idbGet('works'); let idbTxt = '—'; try { if (idbRaw) { const o = JSON.parse(idbRaw); idbTxt = '✅ ' + Object.keys(o).length + ' travail(aux) en miroir'; } else idbTxt = 'vide'; } catch (e) { idbTxt = '❌ illisible'; }
     rows.push(['Miroir de secours (IndexedDB)', idbTxt]);
@@ -1592,7 +1592,7 @@
       return `<tr data-wi="${i}"><td><b>${esc(n)}</b><br><small style="color:var(--mut)">${nd} équipement(s)</small></td><td style="font-size:12px;color:var(--mut)">${esc(dt)}</td><td><div class="row" style="gap:6px"><button class="btn" data-wa="load">Rappeler</button><button data-wa="del">Supprimer</button></div></td></tr>`;
     }).join('') + '</table>';
     html += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button data-wa="diag">🔎 Diagnostic du stockage</button><button data-wa="exportAll">⤓ Exporter toutes mes sauvegardes</button></div>';
-    modal('Mes travaux enregistrés', html);
+    modal('Mes projets enregistrés', html);
     $('#mBody').onclick = e => {
       const b = e.target.closest('button[data-wa]'); if (!b) return;
       if (b.dataset.wa === 'diag') { storageDiag(); return; }
@@ -1656,9 +1656,14 @@
   };
   S.firstRun = labs => {
     // Le plan démarre toujours vide : on ne restaure pas le labo précédent.
-    // Les travaux sont conservés via « Enregistrer » / « Mes travaux ».
+    // Les travaux sont conservés via « Enregistrer » / « Mes projets enregistrés ».
     newLab();
-    modal('Bienvenue dans NETLAB', `<p>NETLAB est ton laboratoire réseau tout-en-un : routeurs et switchs Cisco, PC et serveurs Windows/Linux/Proxmox à installer, câbles, VLAN, routage, DHCP, DNS, LAMP, GLPI, phpMyAdmin, Wireshark… <b>sans ISO ni machine virtuelle réelle</b>, donc très léger pour ton processeur.</p><p>Pour démarrer, charge un labo d’exemple ou construis le tien :</p><div class="grid2">${labs.map((L, i) => `<button class="btn ghost" data-lab="${i}" style="text-align:left"><b>${esc(L.name)}</b><br><small style="color:var(--mut)">${esc(L.desc)}</small></button>`).join('')}</div><p style="margin-top:12px;color:var(--mut)">Aide complète : bouton <b>? Aide</b> en haut à droite.</p>`);
+    const saved = Object.keys(loadWorks());
+    const resumeBlock = saved.length
+      ? `<div style="background:var(--acc,#2d6cdf);background:rgba(45,108,223,.1);border:1px solid rgba(45,108,223,.4);border-radius:8px;padding:12px;margin-bottom:14px"><b>Tu as ${saved.length} projet(s) enregistré(s).</b><br><button class="btn" data-resume style="margin-top:8px">📂 Reprendre un projet enregistré</button></div>`
+      : '';
+    modal('Bienvenue dans NETLAB', `${resumeBlock}<p>NETLAB est ton laboratoire réseau tout-en-un : routeurs et switchs Cisco, PC et serveurs Windows/Linux/Proxmox à installer, câbles, VLAN, routage, DHCP, DNS, LAMP, GLPI, phpMyAdmin, Wireshark… <b>sans ISO ni machine virtuelle réelle</b>, donc très léger pour ton processeur.</p><p>Pour démarrer, reprends un projet, charge un labo d’exemple ou construis le tien :</p><div class="grid2">${labs.map((L, i) => `<button class="btn ghost" data-lab="${i}" style="text-align:left"><b>${esc(L.name)}</b><br><small style="color:var(--mut)">${esc(L.desc)}</small></button>`).join('')}</div><p style="margin-top:12px;color:var(--mut)">Tes projets enregistrés sont toujours dans <b>Fichier ▸ Mes projets enregistrés</b>. Aide complète : bouton <b>? Aide</b> en haut à droite.</p>`);
+    const rb = $('#mBody [data-resume]'); if (rb) rb.onclick = () => { closeModal(); worksModal(); };
     $$('[data-lab]').forEach(b => b.onclick = () => { closeModal(); $$('#labsMenu button')[+b.dataset.lab].click(); });
   };
 

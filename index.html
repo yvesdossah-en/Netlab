@@ -41,9 +41,11 @@
     <div class="nl-win"><button id="installNetLab" hidden>Installer NetLab</button><button id="fullscreenNetLab" title="Plein écran" aria-label="Plein écran">⛶</button></div>
     <div class="nl-dd" id="dd-fichier" hidden>
       <button data-act="new">Nouveau</button>
-      <button data-act="open">Ouvrir…</button>
       <button data-act="save">Enregistrer</button>
-      <button data-act="works">Mes travaux…</button><button data-act="export">Exporter un fichier .netlab…</button>
+      <button data-act="works">Mes projets enregistrés…</button>
+      <div class="nl-dd-sep"></div>
+      <button data-act="export">Exporter un fichier .netlab…</button>
+      <button data-act="open">Importer un fichier .netlab…</button>
       <div class="nl-dd-sep"></div>
       <button data-act="admin">Administration…</button>
       <div class="nl-dd-sep"></div>
@@ -78,7 +80,7 @@
   <!-- ===================== BARRE D'OUTILS ===================== -->
   <div id="toolbar">
     <button class="tb" data-act="new"><svg viewBox="0 0 16 16" class="tbi"><rect x="3" y="1.5" width="8" height="13" rx="1.2"/><path d="M11 1.5v3h3"/></svg>Nouveau</button>
-    <button class="tb" data-act="open"><svg viewBox="0 0 16 16" class="tbi"><path d="M1.5 4h5l1.5 1.5h6.5V13H1.5z"/></svg>Ouvrir…</button>
+    <button class="tb" data-act="works"><svg viewBox="0 0 16 16" class="tbi"><path d="M1.5 4h5l1.5 1.5h6.5V13H1.5z"/></svg>Mes projets</button>
     <button class="tb" data-act="save"><svg viewBox="0 0 16 16" class="tbi"><path d="M2 2h10l2 2v10H2z"/><rect x="5" y="2" width="5" height="4"/></svg>Enregistrer</button>
     <span class="tb-sep"></span>
     <button class="tb" data-act="undo"><svg viewBox="0 0 16 16" class="tbi"><path d="M6 4L2.5 7.5 6 11M2.5 7.5H10a4 4 0 0 1 0 8H7"/></svg>Annuler</button>
