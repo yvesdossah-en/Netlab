@@ -1,15 +1,15 @@
 {
   "meta": {
-    "commit": "8c67e6bb7d99b84a52d1e187344501c1c182311f",
-    "commitShort": "8c67e6bb7d",
+    "commit": "1c4a09f891fe154d5b34124f4231693f6b763759",
+    "commitShort": "1c4a09f891",
     "chromium": "Chromium 159.0.8154.112 (via Playwright 1.63.0)",
-    "date": "2026-12-30T10:27:24.167Z",
+    "date": "2026-12-30T10:45:11.708Z",
     "pageErrors": [],
     "counts": {
-      "passed": 62,
+      "passed": 74,
       "failed": 0,
       "skipped": 0,
-      "total": 62
+      "total": 74
     }
   },
   "results": [
@@ -158,6 +158,22 @@
       "pass": true
     },
     {
+      "suite": "RIPng (IPv6)",
+      "name": "RIPng : R1→LAN R3 (2001:db8:c::1) joignable",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "RIPng (IPv6)",
+      "name": "Contrôle négatif : sans RIPng, R1→LAN R3 injoignable",
+      "exp": "échec",
+      "got": "échec",
+      "d": "",
+      "pass": true
+    },
+    {
       "suite": "HSRP",
       "name": "Rôle actif : R1 (priorité 110) détient le VIP",
       "exp": "ok",
@@ -200,6 +216,46 @@
     {
       "suite": "HSRP",
       "name": "Retour : A→B toujours fonctionnel",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Rôle maître : R1 (priorité 110) détient le VIP",
+      "exp": "ok",
+      "got": "ok",
+      "d": "R1=true R2=false",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Continuité : A→B via la passerelle virtuelle",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Bascule : R2 reprend le VIP après panne de R1",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Bascule : A→B maintenu via R2",
+      "exp": "ok",
+      "got": "ok",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "VRRP",
+      "name": "Retour (preempt) : R1 redevient maître après rétablissement",
       "exp": "ok",
       "got": "ok",
       "d": "",
@@ -307,6 +363,46 @@
       "exp": "ok",
       "got": "ok",
       "d": "mask=255.255.255.0 gw=192.168.50.254",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6",
+      "name": "Serveur : pool DHCPv6 enregistré (préfixe 2001:db8:1::/64)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "{\"name\":\"LANPOOL\",\"prefix\":\"2001:db8:1::\",\"plen\":64,\"dns\":\"\"}",
+      "pass": true
+    },
+    {
+      "suite": "DHCPv6",
+      "name": "Client : adresse DHCPv6 reçue dans le préfixe (attribution côté client)",
+      "exp": "ok",
+      "got": "ok",
+      "d": "ip6 client=2001:db8:1::1000",
+      "pass": true
+    },
+    {
+      "suite": "Wi-Fi",
+      "name": "Association (SSID+PSK corrects) + ping passerelle",
+      "exp": "ok",
+      "got": "ok",
+      "d": "assoc=true ping=true",
+      "pass": true
+    },
+    {
+      "suite": "Wi-Fi",
+      "name": "Mauvais PSK → pas d’association",
+      "exp": "non associé",
+      "got": "non associé",
+      "d": "",
+      "pass": true
+    },
+    {
+      "suite": "Wi-Fi",
+      "name": "SSID inconnu → pas d’association",
+      "exp": "non associé",
+      "got": "non associé",
+      "d": "",
       "pass": true
     },
     {
@@ -458,7 +554,7 @@
       "name": "Suivi d’état : corrélation src/dst/proto/id",
       "exp": "ok",
       "got": "ok",
-      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":850045610,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798626504057,\"hits\":2}",
+      "d": "{\"src\":\"2001:db8:b::10\",\"dst\":\"2001:db8:a::10\",\"proto\":\"icmp6\",\"token\":542121081,\"from\":\"LAN\",\"to\":\"WAN\",\"until\":1798627571578,\"hits\":2}",
       "pass": true
     },
     {

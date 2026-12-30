@@ -1,10 +1,10 @@
 # NetLab — rapport de tests
 
-- **Commit testé** : `8c67e6bb7d` (`8c67e6bb7d99b84a52d1e187344501c1c182311f`)
+- **Commit testé** : `1c4a09f891` (`1c4a09f891fe154d5b34124f4231693f6b763759`)
 - **Navigateur** : Chromium 159.0.8154.112 (via Playwright 1.63.0)
-- **Date** : 2026-12-30T10:27:24.167Z
+- **Date** : 2026-12-30T10:45:11.708Z
 - **Erreurs JS console** : aucune
-- **Bilan** : 62 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 62
+- **Bilan** : 74 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 74
 
 > « Conforme à l'oracle » = le résultat observé égale le résultat attendu (réussite **ou** échec attendu). Ce n'est pas une preuve d'implémentation réelle ; voir COVERAGE.md pour le périmètre.
 
@@ -36,6 +36,13 @@
 | OSPFv3 : R1→LAN R3 (2001:db8:c::1) joignable | ok | ok | ✅ |
 | GRE : tunnel R1→R2 (10.255.0.2) joignable | ok | ok | ✅ |
 
+## RIPng (IPv6)
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| RIPng : R1→LAN R3 (2001:db8:c::1) joignable | ok | ok | ✅ |
+| Contrôle négatif : sans RIPng, R1→LAN R3 injoignable | échec | échec | ✅ |
+
 ## HSRP
 
 | Scénario | Attendu | Observé | Verdict |
@@ -46,6 +53,16 @@
 | Bascule : A→B maintenu via R2 | ok | ok | ✅ |
 | Retour (preempt) : R1 reprend le rôle actif après rétablissement <br><small>R1=true</small> | ok | ok | ✅ |
 | Retour : A→B toujours fonctionnel | ok | ok | ✅ |
+
+## VRRP
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Rôle maître : R1 (priorité 110) détient le VIP <br><small>R1=true R2=false</small> | ok | ok | ✅ |
+| Continuité : A→B via la passerelle virtuelle | ok | ok | ✅ |
+| Bascule : R2 reprend le VIP après panne de R1 | ok | ok | ✅ |
+| Bascule : A→B maintenu via R2 | ok | ok | ✅ |
+| Retour (preempt) : R1 redevient maître après rétablissement | ok | ok | ✅ |
 
 ## ACL IPv4
 
@@ -69,6 +86,21 @@
 | Deux clients → adresses distinctes (pas de doublon) <br><small>192.168.50.1 / 192.168.50.2</small> | ok | ok | ✅ |
 | Exclusion .1–.10 respectée (1re adresse ≥ .11) <br><small>C1=192.168.50.11</small> | ok | ok | ✅ |
 | Masque et passerelle fournis au client <br><small>mask=255.255.255.0 gw=192.168.50.254</small> | ok | ok | ✅ |
+
+## DHCPv6
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Serveur : pool DHCPv6 enregistré (préfixe 2001:db8:1::/64) <br><small>{"name":"LANPOOL","prefix":"2001:db8:1::","plen":64,"dns":""}</small> | ok | ok | ✅ |
+| Client : adresse DHCPv6 reçue dans le préfixe (attribution côté client) <br><small>ip6 client=2001:db8:1::1000</small> | ok | ok | ✅ |
+
+## Wi-Fi
+
+| Scénario | Attendu | Observé | Verdict |
+|---|---|---|---|
+| Association (SSID+PSK corrects) + ping passerelle <br><small>assoc=true ping=true</small> | ok | ok | ✅ |
+| Mauvais PSK → pas d’association | non associé | non associé | ✅ |
+| SSID inconnu → pas d’association | non associé | non associé | ✅ |
 
 ## IPsec (simulé)
 
@@ -102,7 +134,7 @@
 | WAN→LAN nouvelle connexion entrante refusée | échec | échec | ✅ |
 | LAN→DMZ refusé (pas de règle) | échec | échec | ✅ |
 | État directionnel : réponse autorisée, entrant inverse refusé | ok/échec | ok/échec | ✅ |
-| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":850045610,"from":"LAN","to":"WAN","until":1798626</small> | ok | ok | ✅ |
+| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":542121081,"from":"LAN","to":"WAN","until":1798627</small> | ok | ok | ✅ |
 | Expiration d’état : purge après délai <br><small>avant=1 après=0</small> | ok | ok | ✅ |
 | SELF : accès pare-feu refusé sans règle | échec | échec | ✅ |
 | SELF : accès pare-feu autorisé avec règle LAN→SELF | ok | ok | ✅ |
