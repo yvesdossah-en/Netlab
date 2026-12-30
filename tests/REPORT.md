@@ -1,8 +1,8 @@
 # NetLab — rapport de tests
 
-- **Commit testé** : `89caf0b416` (`89caf0b416fd98f543f56fbd4d8df44b0d1a278b`)
+- **Commit testé** : `49732e12b5` (`49732e12b5fe1a1a0e0c5bcc5db6d0342b380acb`)
 - **Navigateur** : Chromium 159.0.8154.112 (via Playwright 1.63.0)
-- **Date** : 2026-12-30T10:54:59.540Z
+- **Date** : 2026-12-30T11:25:38.134Z
 - **Erreurs JS console** : aucune
 - **Bilan** : 78 conforme(s) à l'oracle, 0 non conforme(s), 0 non exécutée(s) — sur 78
 
@@ -134,7 +134,7 @@
 | WAN→LAN nouvelle connexion entrante refusée | échec | échec | ✅ |
 | LAN→DMZ refusé (pas de règle) | échec | échec | ✅ |
 | État directionnel : réponse autorisée, entrant inverse refusé | ok/échec | ok/échec | ✅ |
-| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":377148655,"from":"LAN","to":"WAN","until":1798628</small> | ok | ok | ✅ |
+| Suivi d’état : corrélation src/dst/proto/id <br><small>{"src":"2001:db8:b::10","dst":"2001:db8:a::10","proto":"icmp6","token":230352353,"from":"LAN","to":"WAN","until":1798629</small> | ok | ok | ✅ |
 | Expiration d’état : purge après délai <br><small>avant=1 après=0</small> | ok | ok | ✅ |
 | SELF : accès pare-feu refusé sans règle | échec | échec | ✅ |
 | SELF : accès pare-feu autorisé avec règle LAN→SELF | ok | ok | ✅ |
