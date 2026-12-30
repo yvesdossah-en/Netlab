@@ -21,12 +21,19 @@ Légende : ✅ **Testée** (scénarios précis) · 🟡 **Partiellement testée*
 | VRRP | **rôle maître, continuité, bascule, retour (preempt)** | vrrp |
 | Wi‑Fi (AP, WPA2) | **association selon SSID/PSK, connectivité, rejet mauvais PSK/SSID** | wifi |
 | DHCPv6 | **pool serveur + attribution d'adresse côté client dans le préfixe** | dhcpv6 |
+| SLAAC (IPv6) | **adresse dérivée du préfixe annoncé (EUI‑64), /64, passerelle = lien‑local routeur, échec sans routeur annonceur** | slaac |
 | ACL (standard/étendue) | **ordre (1re correspondance), direction (in/out), protocole, port** | acl |
 | DHCP (pool routeur) | **exclusions, pas de collision routeur, pas de doublon, masque/passerelle** | dhcp |
+| DHCP (serveur hôte) | **paramètres obtenus (adresse/masque/passerelle/DNS), bail lié au bon serveur, renouvellement, épuisement du pool, serveur arrêté → pas de bail** | services |
+| DNS (serveur hôte) | **résolution A, CNAME→A, serveur interrogé = DNS reçu en DHCP, NXDOMAIN, aucun DNS configuré (nodns), serveur arrêté (timeout)** | services |
 | NAT/PAT | PAT LAN→WAN (via pare‑feu) | fw4 |
 | Pare‑feu zones IPv4 | règles, refus implicite, PAT, filtrage par port | fw4 |
 | Pare‑feu zones IPv6 | **block/filter, SELF, état directionnel, corrélation id ICMPv6, expiration, link‑local non routé, ND préservé** | fw6 |
 | IPsec site‑à‑site (simulé) | **état SA, encaps ESP (compteur), 2 sens, hors‑ACL en clair, drop du trafic ACL si SA down, panne d'un tunnel établi** | ipsec |
+
+## Atelier guidé avec panne (diagnostic)
+
+**« Atelier · Panne DHCP / DNS à diagnostiquer »** (menu *Labos d'exemple*, utilisable sur iPhone) : les postes reçoivent une adresse par DHCP mais le pool distribue un **serveur DNS inexistant** → l'IP fonctionne, la **résolution de noms échoue**. Le guide fait vérifier les **paramètres obtenus** (`ipconfig /all`) et l'**échange** (ping passerelle OK vs `ping srv.lab` en échec), localiser la cause dans l'onglet *Services* du serveur, corriger le DNS distribué, renouveler le bail et revérifier. Scénario reproduit automatiquement (panne active → `timeout` ; après correction → résolution `192.168.10.1`).
 
 ## Partiellement testée
 
@@ -35,11 +42,11 @@ Légende : ✅ **Testée** (scénarios précis) · 🟡 **Partiellement testée*
 | OSPFv3 (IPv6) | joignabilité routeur→LAN distant | table de routage v6, retrait de route |
 | GRE | joignabilité du tunnel | inspection de l'encapsulation, GRE over IPsec |
 | NAT statique 1:1 | — (seul le PAT est testé) | traductions statiques, directions |
-| IPv6 adressage | même /64, isolation inter‑/64, routage routeur‑niveau | SLAAC bout‑en‑bout, hôte→hôte routé |
+| IPv6 adressage | même /64, isolation inter‑/64, routage routeur‑niveau, **SLAAC bout‑en‑bout (suite slaac)** | hôte→hôte routé en IPv6 de bout en bout |
 
 ## Présente dans le code, **non testée par oracle**
 
-Contrôleur Wi‑Fi (WLC — l'AP autonome est testé) · VoIP / CME · IoT (capteurs/actionneurs) · OT / Modbus · SLAAC (bout‑en‑bout) · AAA / 802.1X · SNMP · Syslog · NTP · NetFlow · FTP / TFTP (serveur) · Frame Relay · PPPoE · PPP/CHAP · redistribution de routes.
+Contrôleur Wi‑Fi (WLC — l'AP autonome est testé) · VoIP / CME · IoT (capteurs/actionneurs) · OT / Modbus · AAA / 802.1X · SNMP · Syslog · NTP · NetFlow · FTP / TFTP (serveur) · Frame Relay · PPPoE · PPP/CHAP · redistribution de routes.
 
 ➡️ Ces fonctions **existent** mais leur profondeur **n'est pas démontrée**. À traiter par des scénarios dédiés avant toute affirmation de fiabilité.
 
@@ -50,6 +57,7 @@ Contrôleur Wi‑Fi (WLC — l'AP autonome est testé) · VoIP / CME · IoT (cap
 - **Capture PCAP** : **synthétique**. Encodés : ARP, IPv4 + ICMP (checksum calculé), UDP/TCP (en‑têtes, checksum L4 = 0). **Non encodés** : IPv6 et ND. Voir `EXPORTS.md`.
 - **Configs exportées** : style IOS **pédagogique**, non garanties compatibles avec un équipement réel. Voir `EXPORTS.md`.
 - **Persistance** : états de pare‑feu, table PAT et journaux **non restaurés** au rechargement d'un `.netlab`.
+- **Sauvegardes (« Mes projets enregistrés »)** : le **parcours Enregistrer → fermer → rouvrir depuis l'icône** a été **confirmé sur un iPhone réel** de l'utilisateur (projet retrouvé, y compris un ancien projet). Ce constat vaut **pour ce parcours précis sur cet appareil** ; il n'est **pas généralisé** aux autres iOS/navigateurs, au mode onglet, à la mémoire saturée ni à l'éviction système. L'écriture est **vérifiée par relecture** avant d'annoncer « enregistré ✓ », avec garde anti‑écrasement, miroir IndexedDB, **Diagnostic** et **export de secours** (voir `IPHONE.md`).
 - **Mono‑poste** : pas de collaboration multi‑utilisateur.
 
 ## Limite de méthode

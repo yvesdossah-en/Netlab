@@ -42,6 +42,34 @@
     },
 
     {
+      name: 'Atelier · Panne DHCP / DNS à diagnostiquer',
+      desc: 'Les PC obtiennent bien une adresse, mais aucun nom ne se résout. À toi de trouver et corriger la panne.',
+      build(net, api) {
+        const sw = cisco(net, 'switch', 0, 0, 'SW');
+        const r = cisco(net, 'router', 0, -180, 'R-GW');
+        api.run(r, ['enable', 'configure terminal', 'interface GigabitEthernet0/0', 'ip address 192.168.10.254 255.255.255.0', 'no shutdown', 'end']);
+        C(net, r, 'GigabitEthernet0/0', sw, 'GigabitEthernet0/1');
+        const srv = host(net, 'server', 'ubuntusrv', 0, 150, 'SRV', ['192.168.10.1', '255.255.255.0', '192.168.10.254', '192.168.10.1']);
+        srv.services.dhcp.installed = true; srv.services.dhcp.on = true;
+        // PANNE VOLONTAIRE : le pool distribue un serveur DNS inexistant (192.168.10.9 au lieu de 192.168.10.1)
+        srv.services.dhcp.pools = [{ name: 'LAN', gw: '192.168.10.254', dns: '192.168.10.9', start: '192.168.10.100', mask: '255.255.255.0', max: 50 }];
+        srv.services.dns.installed = true; srv.services.dns.on = true;
+        srv.services.dns.records = [{ name: 'srv.lab', type: 'A', ip: '192.168.10.1' }, { name: 'intranet.lab', type: 'A', ip: '192.168.10.1' }];
+        C(net, srv, srv.portOrder[0], sw, 'FastEthernet0/1');
+        const pc1 = host(net, 'pc', 'win11', -250, 150, 'PC-1', 'dhcp');
+        const pc2 = host(net, 'pc', 'ubuntu', 250, 150, 'PC-2', 'dhcp');
+        C(net, pc1, 'FastEthernet0', sw, 'FastEthernet0/2'); C(net, pc2, 'FastEthernet0', sw, 'FastEthernet0/3');
+        note(net, 300, -120, 'Réseau 192.168.10.0/24\nSRV : DHCP + DNS (192.168.10.1)\nNoms : srv.lab, intranet.lab\nSymptôme : adresse OK, résolution KO');
+      },
+      guide: '<h3>Symptôme</h3><p>Les postes reçoivent une adresse par DHCP, mais <b>aucun nom ne se résout</b> (ex. <code>ping srv.lab</code> échoue alors que <code>ping 192.168.10.1</code> fonctionne).</p>' +
+        '<h3>1 · Observe les paramètres obtenus</h3><p>Sur <b>PC-1</b> › Invite de commandes : <code>ipconfig /all</code>. Compare l’<b>adresse</b>, la <b>passerelle</b> et surtout le <b>serveur DNS</b> distribué avec la réalité du réseau (le DNS tourne sur <b>192.168.10.1</b>).</p>' +
+        '<h3>2 · Vérifie l’échange, pas seulement le ping</h3><p>Teste <code>ping 192.168.10.254</code> (passerelle, doit réussir) puis <code>ping srv.lab</code> (doit échouer : « impossible de résoudre »). Le problème est donc la <b>résolution de noms</b>, pas la connectivité IP.</p>' +
+        '<h3>3 · Trouve la cause sur le serveur</h3><p>Ouvre <b>SRV</b> › onglet <b>Services</b> › <b>DHCP</b> : le pool distribue <b>DNS = 192.168.10.9</b>, une adresse <b>sans serveur DNS</b>. C’est la panne.</p>' +
+        '<h3>4 · Corrige et revérifie</h3><p>Mets le <b>serveur DNS du pool</b> à <b>192.168.10.1</b>. Sur chaque PC, <b>renouvelle le bail</b> (bouton Renouveler / <code>ipconfig /renew</code>), refais <code>ipconfig /all</code> (DNS = .1) puis <code>ping srv.lab</code> : la résolution doit réussir.</p>' +
+        '<p style="color:var(--mut)">Bonus : arrête le service DNS sur SRV (onglet Services) et observe la différence entre « serveur DNS injoignable » (délai) et « nom inconnu » (<code>ping nexistepas.lab</code>).</p>'
+    },
+
+    {
       name: '1 · Premier réseau local', desc: 'Deux PC Windows 11 et un switch. Idéal pour découvrir ping, ipconfig et la table MAC.',
       build(net, api) {
         const sw = cisco(net, 'switch', 0, 0, 'SW1');
