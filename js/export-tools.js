@@ -45,6 +45,8 @@
   const ip = s => { const o = String(s || '0.0.0.0').split('.'); for (let i = 0; i < 4; i++) u8(+o[i] || 0); };
   const ipArr = s => { const o = String(s || '0.0.0.0').split('.'); return [+o[0] || 0, +o[1] || 0, +o[2] || 0, +o[3] || 0]; };
   function cksum(arr) { let s = 0; for (let i = 0; i < arr.length; i += 2) { s += ((arr[i] << 8) | (arr[i + 1] || 0)); } while (s >> 16) s = (s & 0xffff) + (s >>> 16); return (~s) & 0xffff; }
+  // Checksum TCP/UDP sur pseudo-en-tête IPv4 (src, dst, 0, proto, longueur L4) + segment L4.
+  function l4cksum(src, dst, proto, l4) { const ph = [...ipArr(src), ...ipArr(dst), 0, proto, (l4.length >> 8) & 0xff, l4.length & 0xff]; return cksum(ph.concat(l4)); }
 
   // construit un en-tête IPv4 (20o) + renvoie [octets] avec checksum calculé
   function ipv4(src, dst, proto, payloadLen, ttl) {
@@ -78,6 +80,7 @@
     } else {
       const p = f.payload; if (!p || !p.src || String(p.src).includes(':')) return null; // garde IPv4 uniquement
       let l4 = p.proto === 'icmp' ? icmp(p) : p.proto === 'udp' ? udp(p) : p.proto === 'tcp' ? tcp(p) : icmp(p);
+      if (p.proto === 'tcp' || p.proto === 'udp') { let c = l4cksum(p.src, p.dst, PROTO[p.proto], l4); if (p.proto === 'udp' && c === 0) c = 0xffff; const off = p.proto === 'tcp' ? 16 : 6; l4[off] = c >> 8; l4[off + 1] = c & 0xff; }
       push([0x08, 0x00]); push(ipv4(p.src, p.dst, PROTO[p.proto] || 1, l4.length, p.ttl || 64)); push(l4);
     }
     return b;

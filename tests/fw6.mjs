@@ -27,6 +27,21 @@ export default async function (pg) {
     { const s = build('filter'); P('Link-local (fe80::) non routé entre zones', 'échec', rep(s.n.ping6(s.cli.id, 'fe80::99').status) ? 'ok' : 'échec'); }
     { const s = build('block'); P('Mode block : tout IPv6 jeté (défaut sûr)', 'échec', rep(s.n.ping6(s.cli.id, '2001:db8:a::10').status) ? 'ok' : 'échec'); }
     { const s = build('filter', [{ id: 'x', label: 'WAN→DMZ ICMPv6', action: 'allow', from: 'WAN', to: 'DMZ', proto: 'icmp6', source: 'any', destination: 'any', port: 'any', hits: 0 }]); P('Règle WAN→DMZ ICMPv6 → PUBLIC→WEB autorisé', 'ok', rep(s.n.ping6(s.pub.id, '2001:db8:c::10').status) ? 'ok' : 'échec'); }
+
+    // --- Exceptions IPv6 (RA 134, Redirect 137, multicast) : exempté SI portée lien, FILTRÉ si portée globale ---
+    // Injection boîte-blanche sur l'interface WAN (aucune règle WAN→LAN) ; un paquet filtré produit un refus au journal.
+    function inject(frame) {
+      const s = build('filter'); const wan = Object.keys(s.fw.fwSim.zones).find(k => s.fw.fwSim.zones[k] === 'WAN');
+      const before = (s.fw._fwLog || []).filter(x => x.action === 'deny').length;
+      try { s.n.l3Handle(s.fw, { key: wan }, frame); } catch (e) { }
+      const after = (s.fw._fwLog || []).filter(x => x.action === 'deny').length;
+      return after > before; // true = filtré (refus journalisé) ; false = exempté (passé au traitement local)
+    }
+    const ip6 = (src, dst, type) => ({ type: 'ip6', payload: { src, dst, proto: 'icmp6', icmp6: { type, id: 0, seq: 0 }, hlim: 255 } });
+    P('RA (134) multicast ff02::1 → exempté (portée lien)', 'exempté', inject(ip6('fe80::1', 'ff02::1', 134)) ? 'filtré' : 'exempté');
+    P('Redirect (137) link-local fe80 → exempté (portée lien)', 'exempté', inject(ip6('fe80::1', 'fe80::2', 137)) ? 'filtré' : 'exempté');
+    P('Multicast ff02 (echo) → exempté (non routé entre zones)', 'exempté', inject(ip6('2001:db8:a::9', 'ff02::1', 128)) ? 'filtré' : 'exempté');
+    P('RA (134) portée GLOBALE (anormal) → FILTRÉ (pas d\u2019exception trop large)', 'filtré', inject(ip6('2001:db8:a::9', '2001:db8:b::9', 134)) ? 'filtré' : 'exempté');
     return out;
   });
   return raw.map(x => ({ suite: 'Pare-feu IPv6', ...x, pass: x.got === x.exp }));
